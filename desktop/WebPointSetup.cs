@@ -1,0 +1,248 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace WebPointSetup
+{
+    static class Program
+    {
+        static string InstallDir
+        {
+            get
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "WebPoint");
+            }
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            bool silent = false;
+            bool uninstall = false;
+            foreach (string a in args)
+            {
+                if (a.Equals("/S", StringComparison.OrdinalIgnoreCase) || a.Equals("--silent", StringComparison.OrdinalIgnoreCase)) silent = true;
+                if (a.Equals("/U", StringComparison.OrdinalIgnoreCase) || a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)) uninstall = true;
+            }
+
+            if (uninstall)
+            {
+                DoUninstall(silent);
+                return;
+            }
+            if (silent)
+            {
+                DoInstall(true, true, true);
+                return;
+            }
+
+            Application.Run(new SetupForm());
+        }
+
+        public static void DoInstall(bool desktopShortcut, bool startMenuShortcut, bool fileAssoc)
+        {
+            Directory.CreateDirectory(InstallDir);
+            string exePath = Path.Combine(InstallDir, "WebPoint.exe");
+            string icoPath = Path.Combine(InstallDir, "WebPoint.ico");
+            string uninstPath = Path.Combine(InstallDir, "WebPoint-Setup.exe");
+
+            ExtractResource("WebPoint.exe", exePath);
+            ExtractResource("WebPoint.ico", icoPath);
+            try { File.Copy(Application.ExecutablePath, uninstPath, true); } catch { }
+
+            if (desktopShortcut)
+            {
+                string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "WebPoint.lnk");
+                CreateShortcut(lnk, exePath, icoPath, "WebPoint — Offline Presentation Studio");
+            }
+            if (startMenuShortcut)
+            {
+                string smDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "WebPoint");
+                Directory.CreateDirectory(smDir);
+                CreateShortcut(Path.Combine(smDir, "WebPoint.lnk"), exePath, icoPath, "WebPoint — Offline Presentation Studio");
+                CreateShortcut(Path.Combine(smDir, "Uninstall WebPoint.lnk"), uninstPath, icoPath, "Uninstall WebPoint", "/U");
+            }
+
+            // Register Windows Installed Apps (Uninstall)
+            using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\WebPoint"))
+            {
+                key.SetValue("DisplayName", "WebPoint (Offline Presentation Studio)");
+                key.SetValue("DisplayVersion", "1.0.0");
+                key.SetValue("Publisher", "WebPoint");
+                key.SetValue("DisplayIcon", icoPath);
+                key.SetValue("InstallLocation", InstallDir);
+                key.SetValue("UninstallString", "\"" + uninstPath + "\" /U");
+                key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+
+            if (fileAssoc)
+            {
+                using (var ext = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.webpoint"))
+                    ext.SetValue("", "WebPoint.Deck");
+                using (var cls = Registry.CurrentUser.CreateSubKey(@"Software\Classes\WebPoint.Deck"))
+                {
+                    cls.SetValue("", "WebPoint Presentation");
+                    using (var di = cls.CreateSubKey("DefaultIcon")) di.SetValue("", icoPath);
+                    using (var cmd = cls.CreateSubKey(@"shell\open\command")) cmd.SetValue("", "\"" + exePath + "\" \"%1\"");
+                }
+            }
+        }
+
+        public static void DoUninstall(bool silent)
+        {
+            if (!silent)
+            {
+                var res = MessageBox.Show("Uninstall WebPoint from this PC?", "WebPoint Setup", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (res != DialogResult.Yes) return;
+            }
+            try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "WebPoint.lnk")); } catch { }
+            try
+            {
+                string smDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "WebPoint");
+                if (Directory.Exists(smDir)) Directory.Delete(smDir, true);
+            }
+            catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\WebPoint", false); } catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.webpoint", false); } catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\WebPoint.Deck", false); } catch { }
+
+            try
+            {
+                string exePath = Path.Combine(InstallDir, "WebPoint.exe");
+                if (File.Exists(exePath)) File.Delete(exePath);
+                string icoPath = Path.Combine(InstallDir, "WebPoint.ico");
+                if (File.Exists(icoPath)) File.Delete(icoPath);
+            }
+            catch { }
+
+            if (!silent) MessageBox.Show("WebPoint has been uninstalled.", "WebPoint Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        static void ExtractResource(string name, string dest)
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+            {
+                if (s == null) throw new Exception("Missing resource: " + name);
+                using (FileStream fs = File.Create(dest)) s.CopyTo(fs);
+            }
+        }
+
+        static void CreateShortcut(string lnkPath, string target, string icon, string desc, string args = "")
+        {
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            dynamic shell = Activator.CreateInstance(shellType);
+            dynamic shortcut = shell.CreateShortcut(lnkPath);
+            shortcut.TargetPath = target;
+            shortcut.WorkingDirectory = Path.GetDirectoryName(target);
+            shortcut.IconLocation = icon;
+            shortcut.Description = desc;
+            if (!string.IsNullOrEmpty(args)) shortcut.Arguments = args;
+            shortcut.Save();
+        }
+    }
+
+    public class SetupForm : Form
+    {
+        private CheckBox chkDesktop, chkStartMenu, chkAssoc, chkLaunch;
+        private Button btnInstall, btnUninstall, btnClose;
+
+        public SetupForm()
+        {
+            this.Text = "WebPoint Installer (100% Offline)";
+            this.Size = new Size(460, 340);
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.BackColor = Color.FromArgb(30, 30, 32);
+            this.ForeColor = Color.WhiteSmoke;
+            try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            var title = new Label
+            {
+                Text = "Install WebPoint",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = Color.FromArgb(240, 125, 94),
+                Location = new Point(24, 18),
+                AutoSize = true
+            };
+            var sub = new Label
+            {
+                Text = "Standalone offline PowerPoint-class presentation studio\nInstalls to: %LOCALAPPDATA%\\Programs\\WebPoint",
+                Font = new Font("Segoe UI", 9.5f),
+                ForeColor = Color.Silver,
+                Location = new Point(26, 54),
+                Size = new Size(400, 38)
+            };
+
+            chkDesktop = new CheckBox { Text = "Create Desktop Shortcut", Checked = true, Location = new Point(28, 108), AutoSize = true };
+            chkStartMenu = new CheckBox { Text = "Create Start Menu Shortcut", Checked = true, Location = new Point(28, 134), AutoSize = true };
+            chkAssoc = new CheckBox { Text = "Associate .webpoint presentation files", Checked = true, Location = new Point(28, 160), AutoSize = true };
+            chkLaunch = new CheckBox { Text = "Launch WebPoint after installation", Checked = true, Location = new Point(28, 186), AutoSize = true };
+
+            btnInstall = new Button
+            {
+                Text = "Install Now",
+                BackColor = Color.FromArgb(196, 62, 28),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                Location = new Point(26, 236),
+                Size = new Size(135, 38)
+            };
+            btnInstall.FlatAppearance.BorderSize = 0;
+            btnInstall.Click += (s, e) =>
+            {
+                btnInstall.Enabled = false;
+                try
+                {
+                    Program.DoInstall(chkDesktop.Checked, chkStartMenu.Checked, chkAssoc.Checked);
+                    string exe = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "Programs", "WebPoint", "WebPoint.exe");
+                    if (chkLaunch.Checked && File.Exists(exe)) Process.Start(exe);
+                    else MessageBox.Show("WebPoint installed successfully!", "WebPoint Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    this.Close();
+                }
+                catch (Exception ex)
+                {
+                    btnInstall.Enabled = true;
+                    MessageBox.Show("Install failed: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+
+            btnUninstall = new Button
+            {
+                Text = "Uninstall",
+                BackColor = Color.FromArgb(55, 55, 60),
+                ForeColor = Color.WhiteSmoke,
+                FlatStyle = FlatStyle.Flat,
+                Location = new Point(172, 236),
+                Size = new Size(110, 38)
+            };
+            btnUninstall.Click += (s, e) => Program.DoUninstall(false);
+
+            btnClose = new Button
+            {
+                Text = "Cancel",
+                BackColor = Color.FromArgb(45, 45, 48),
+                ForeColor = Color.Silver,
+                FlatStyle = FlatStyle.Flat,
+                Location = new Point(320, 236),
+                Size = new Size(100, 38)
+            };
+            btnClose.Click += (s, e) => this.Close();
+
+            this.Controls.AddRange(new Control[] { title, sub, chkDesktop, chkStartMenu, chkAssoc, chkLaunch, btnInstall, btnUninstall, btnClose });
+        }
+    }
+}

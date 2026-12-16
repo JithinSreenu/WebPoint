@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebPoint — Offline Presentation Studio</title>
+  <style>/* __INLINE_CSS__ */</style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Title Bar & Quick Access Toolbar -->
+    <header id="titlebar">
+      <div class="qat-left">
+        <div class="app-brand">
+          <span class="app-logo">P</span>
+          <span>WebPoint</span>
+        </div>
+        <button class="qat-btn" id="btn-save-quick" title="Save Project (.webpoint.json) [Ctrl+S]">💾</button>
+        <button class="qat-btn" id="btn-undo" title="Undo [Ctrl+Z]">↶</button>
+        <button class="qat-btn" id="btn-redo" title="Redo [Ctrl+Y]">↷</button>
+        <button class="qat-btn" id="btn-present-quick" title="Start Slide Show from Beginning [F5]">▶</button>
+        <button class="qat-btn" id="btn-export-pptx-quick" title="Export Real PowerPoint (.pptx)">📤 .pptx</button>
+      </div>
+      <div class="doc-title-wrap">
+        <input id="doc-title-input" type="text" value="Presentation1" aria-label="Presentation Title">
+        <span id="save-status">Saved offline</span>
+      </div>
+      <div class="qat-right">
+        <button class="qat-btn" id="btn-dark-toggle" title="Toggle Dark / Light Theme">🌙 Dark</button>
+        <button class="qat-btn" id="btn-shortcuts-help" title="Keyboard & Mouse Shortcuts (F1)">⌨ Shortcuts</button>
+        <button class="qat-btn" onclick="WP.openBackstage()" title="File Menu, Templates & Exports">File / Export</button>
+      </div>
+    </header>
+
+    <!-- Ribbon Tabs & Collapsible Panel -->
+    <nav id="ribbon-tabs-bar"></nav>
+    <section id="ribbon-panel"></section>
+
+    <!-- Main Workspace -->
+    <main id="main-workspace">
+      <aside id="left-pane">
+        <div id="left-pane-header">
+          <span>SLIDES</span>
+          <button class="rib-btn" onclick="WP.addNewSlide()" title="Add Slide">+</button>
+        </div>
+        <div id="slides-list"></div>
+      </aside>
+
+      <section id="center-column">
+        <div id="master-banner" class="hidden">
+          <span>Slide Master View — Elements added here appear on every slide</span>
+          <button class="btn-primary" id="btn-close-master">Close Master View</button>
+        </div>
+
+        <div id="canvas-area-wrap">
+          <div id="ruler-h"></div>
+          <div id="canvas-row-wrap">
+            <div id="ruler-v"></div>
+            <div id="canvas-viewport">
+              <div id="slide-stage-outer">
+                <div id="slide-stage"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="sorter-view" class="hidden"></div>
+
+        <div id="notes-pane">
+          <div id="notes-header">
+            <span>Speaker Notes</span>
+            <button class="rib-btn" onclick="WP.state.showNotes=false;WP.renderAll()" title="Hide Notes">✕</button>
+          </div>
+          <textarea id="notes-textarea" placeholder="Click to add speaker notes (visible in Presenter View & exported to PPTX)..."></textarea>
+        </div>
+      </section>
+
+      <aside id="right-pane" class="hidden">
+        <div id="right-pane-header">
+          <span id="right-pane-title">Format</span>
+          <button class="rib-btn" id="right-pane-close">✕</button>
+        </div>
+        <div id="right-pane-body"></div>
+      </aside>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer id="statusbar">
+      <div class="status-left">
+        <span id="status-slide-count">Slide 1 of 1</span>
+        <button class="status-btn" id="btn-status-notes">📝 Notes</button>
+        <button class="status-btn" id="btn-status-comments">💬 Comments</button>
+      </div>
+      <div class="status-right">
+        <button class="status-btn" data-status-view="normal" title="Normal View">◧ Normal</button>
+        <button class="status-btn" data-status-view="outline" title="Outline View">☰ Outline</button>
+        <button class="status-btn" data-status-view="sorter" title="Slide Sorter">⊞ Sorter</button>
+        <button class="status-btn" data-status-view="slideshow" title="Slide Show [Shift+F5]">▶ Play</button>
+        <input type="range" id="zoom-slider" min="25" max="200" value="75" style="width:90px" title="Zoom">
+        <span id="zoom-label">75%</span>
+        <button class="status-btn" id="btn-zoom-fit" title="Fit Slide to Window">⛶ Fit</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Backstage (File Menu) -->
+  <div id="backstage-overlay" class="hidden">
+    <div class="backstage-nav">
+      <div style="font-size:18px;font-weight:800;padding:8px 14px 16px">WebPoint</div>
+      <button class="backstage-nav-btn active">Templates &amp; Export</button>
+      <button class="backstage-nav-btn" onclick="document.getElementById('backstage-overlay').classList.add('hidden')">← Return to Slides</button>
+    </div>
+    <div class="backstage-content" id="backstage-content"></div>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="modal-title">Dialog</span>
+        <button class="rib-btn" id="modal-x-btn">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Slide Show Overlay -->
+  <div id="slideshow-overlay" class="hidden">
+    <div id="slideshow-stage-wrap">
+      <div id="slideshow-stage"></div>
+    </div>
+    <div id="slideshow-blackout" class="hidden"></div>
+    <div id="ss-laser-dot" class="laser-dot hidden"></div>
+    <div id="slideshow-controls">
+      <button class="ss-ctrl-btn" onclick="WP.showPrev()" title="Previous (Left Arrow)">◀</button>
+      <span id="ss-counter" style="font-size:12px;padding:0 6px">1 / 1</span>
+      <button class="ss-ctrl-btn" onclick="WP.showNext()" title="Next (Right Arrow / Space)">▶</button>
+      <button class="ss-ctrl-btn" data-ss-tool="pointer" onclick="WP.setShowTool('pointer')" title="Pointer">↖</button>
+      <button class="ss-ctrl-btn" data-ss-tool="laser" onclick="WP.setShowTool('laser')" title="Laser Pointer (Ctrl+L)">🔴</button>
+      <button class="ss-ctrl-btn" data-ss-tool="pen" onclick="WP.setShowTool('pen')" title="Live Pen (Ctrl+P)">🖊</button>
+      <button class="ss-ctrl-btn" data-ss-tool="highlighter" onclick="WP.setShowTool('highlighter')" title="Highlighter (Ctrl+I)">🖍</button>
+      <button class="ss-ctrl-btn" onclick="WP.toggleBlackout('black')" title="Black Screen (B)">⬛</button>
+      <button class="ss-ctrl-btn" onclick="WP.toggleBlackout('white')" title="White Screen (W)">⬜</button>
+      <button class="ss-ctrl-btn" onclick="WP.endSlideShow()" title="End Show (Esc)">✕</button>
+    </div>
+  </div>
+
+  <!-- Presenter View Overlay -->
+  <div id="presenter-overlay" class="hidden">
+    <div class="presenter-topbar">
+      <div style="display:flex;align-items:center;gap:14px">
+        <b>WebPoint Presenter View</b>
+        <span id="pres-timer" style="font-family:monospace;font-size:14px;color:#FFD166">00:00</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-secondary" onclick="WP.showPrev()">◀ Prev</button>
+        <button class="btn-primary" onclick="WP.showNext()">Next ▶</button>
+        <button class="btn-secondary" onclick="WP.endSlideShow()">End Show (Esc)</button>
+      </div>
+    </div>
+    <div class="presenter-grid">
+      <div class="presenter-left">
+        <div style="font-size:12px;color:#A19F9D">Current Slide</div>
+        <div class="presenter-stage-box"><div id="pres-current-stage" style="position:relative;overflow:hidden;transform-origin:center center"></div></div>
+      </div>
+      <div class="presenter-right">
+        <div style="font-size:12px;color:#A19F9D">Next Slide</div>
+        <div class="presenter-next-box"><div id="pres-next-stage" style="position:relative;overflow:hidden;transform-origin:center center"></div></div>
+        <div style="font-size:12px;color:#A19F9D">Speaker Notes</div>
+        <div class="presenter-notes-box" id="pres-notes"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script>/* __INLINE_JS__ */</script>
+</body>
+</html>
