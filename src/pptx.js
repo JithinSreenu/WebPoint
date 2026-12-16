@@ -438,7 +438,7 @@
     WP.toast('Exported real PowerPoint (.pptx) file!');
   };
 
-  // --- Import Real OpenXML .pptx ---
+  // --- Import Real OpenXML .pptx (Theme Colors, Gradients, Strokes, Tables, Images, Notes) ---
   WP.importPPTX = async function (arrayBuffer, fileName = 'Imported Deck') {
     const entries = await readZipEntries(arrayBuffer);
     const parser = new DOMParser();
@@ -448,6 +448,35 @@
       const b = entries.get(path);
       if (!b) return null;
       return parser.parseFromString(td.decode(b), 'application/xml');
+    };
+
+    // Parse theme color scheme
+    const themeColors = {
+      dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F3864', lt2: '#E7E6E6',
+      accent1: '#4472C4', accent2: '#ED7D31', accent3: '#A5A5A5',
+      accent4: '#FFC000', accent5: '#5B9BD5', accent6: '#70AD47',
+      tx1: '#000000', bg1: '#FFFFFF', tx2: '#1F3864', bg2: '#E7E6E6'
+    };
+    const themeDoc = getXml('ppt/theme/theme1.xml');
+    if (themeDoc) {
+      ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].forEach(k => {
+        const tag = themeDoc.getElementsByTagNameNS('*', k)[0];
+        const srgb = tag?.getElementsByTagNameNS('*', 'srgbClr')[0]?.getAttribute('val');
+        const sys = tag?.getElementsByTagNameNS('*', 'sysClr')[0]?.getAttribute('lastClr');
+        if (srgb) themeColors[k] = '#' + srgb;
+        else if (sys) themeColors[k] = '#' + sys;
+      });
+      themeColors.bg1 = themeColors.lt1; themeColors.tx1 = themeColors.dk1;
+      themeColors.bg2 = themeColors.lt2; themeColors.tx2 = themeColors.dk2;
+    }
+
+    const resolveClr = (container) => {
+      if (!container) return null;
+      const sc = container.getElementsByTagNameNS('*', 'srgbClr')[0];
+      if (sc) return '#' + sc.getAttribute('val');
+      const sch = container.getElementsByTagNameNS('*', 'schemeClr')[0];
+      if (sch) return themeColors[sch.getAttribute('val')] || null;
+      return null;
     };
 
     const presDoc = getXml('ppt/presentation.xml');
@@ -493,11 +522,22 @@
 
       const slide = WP.createSlide('blank', deck);
       slide.elements = [];
+      slide.pptxPath = sPath;
+      slide.pptxRelsPath = relsPath;
 
-      // Background solid fill
-      const bgClr = sDoc.querySelector('bg solidFill srgbClr') || sDoc.getElementsByTagNameNS('*', 'bg')[0]?.getElementsByTagNameNS('*', 'srgbClr')[0];
-      if (bgClr) {
-        slide.background = { type: 'solid', color: '#' + bgClr.getAttribute('val'), gradStart: '#fff', gradEnd: '#fff', gradAngle: 135, pattern: 'dots', image: '' };
+      // Background fill (solid or gradient)
+      const bgNode = sDoc.getElementsByTagNameNS('*', 'bg')[0];
+      if (bgNode) {
+        const bgGrad = bgNode.getElementsByTagNameNS('*', 'gradFill')[0];
+        if (bgGrad) {
+          const gs = Array.from(bgGrad.getElementsByTagNameNS('*', 'gs'));
+          const c1 = resolveClr(gs[0]) || '#FFFFFF';
+          const c2 = resolveClr(gs[gs.length - 1]) || c1;
+          slide.background = { type: 'gradient', color: c1, gradStart: c1, gradEnd: c2, gradAngle: 135, pattern: 'dots', image: '' };
+        } else {
+          const bgCol = resolveClr(bgNode);
+          if (bgCol) slide.background = { type: 'solid', color: bgCol, gradStart: bgCol, gradEnd: bgCol, gradAngle: 135, pattern: 'dots', image: '' };
+        }
       }
 
       const spTree = sDoc.getElementsByTagNameNS('*', 'spTree')[0];
@@ -523,12 +563,30 @@
             const isTxBox = cNvSpPr?.getAttribute('txBox') === '1';
 
             const spPr = node.getElementsByTagNameNS('*', 'spPr')[0];
-            let fillType = 'none', fillColor = '#4472C4';
+            let fillType = 'none', fillColor = '#4472C4', fillGradEnd = '#1F3864';
             const sf = spPr?.getElementsByTagNameNS('*', 'solidFill')[0];
-            const sc = sf?.getElementsByTagNameNS('*', 'srgbClr')[0];
-            if (sc) { fillType = 'solid'; fillColor = '#' + sc.getAttribute('val'); }
+            const gf = spPr?.getElementsByTagNameNS('*', 'gradFill')[0];
+            if (gf) {
+              const gs = Array.from(gf.getElementsByTagNameNS('*', 'gs'));
+              fillType = 'gradient';
+              fillColor = resolveClr(gs[0]) || fillColor;
+              fillGradEnd = resolveClr(gs[gs.length - 1]) || fillColor;
+            } else if (sf) {
+              const c = resolveClr(sf);
+              if (c) { fillType = 'solid'; fillColor = c; }
+            }
 
-            let fontSize = 20, fg = '#1F1F1F', align = 'left';
+            let strokeColor = 'transparent', strokeWidth = 0;
+            const lnNode = spPr?.getElementsByTagNameNS('*', 'ln')[0];
+            if (lnNode && !lnNode.getElementsByTagNameNS('*', 'noFill').length) {
+              const lc = resolveClr(lnNode);
+              if (lc) {
+                strokeColor = lc;
+                strokeWidth = Math.max(1, Math.round(parseInt(lnNode.getAttribute('w') || '12700', 10) / 12700));
+              }
+            }
+
+            let fontSize = 20, fg = '#1F1F1F', align = 'left', fontFamily = 'Segoe UI, Arial, sans-serif';
             const pNodes = Array.from(node.getElementsByTagNameNS('*', 'p'));
             const htmlParts = [];
             pNodes.forEach(p => {
@@ -536,17 +594,21 @@
               const algn = pPr?.getAttribute('algn');
               if (algn === 'ctr') align = 'center';
               else if (algn === 'r') align = 'right';
+              else if (algn === 'just') align = 'justify';
               const runs = Array.from(p.getElementsByTagNameNS('*', 'r'));
               let pText = '';
               runs.forEach(r => {
                 const rPr = r.getElementsByTagNameNS('*', 'rPr')[0];
                 const t = r.getElementsByTagNameNS('*', 't')[0]?.textContent || '';
                 if (rPr?.getAttribute('sz')) fontSize = Math.round(parseInt(rPr.getAttribute('sz'), 10) / 75);
-                const rc = rPr?.getElementsByTagNameNS('*', 'srgbClr')[0];
-                if (rc) fg = '#' + rc.getAttribute('val');
+                const lat = rPr?.getElementsByTagNameNS('*', 'latin')[0]?.getAttribute('typeface');
+                if (lat) fontFamily = `${lat}, Segoe UI, sans-serif`;
+                const rc = resolveClr(rPr);
+                if (rc) fg = rc;
                 let frag = xmlEsc(t);
                 if (rPr?.getAttribute('b') === '1') frag = `<b>${frag}</b>`;
                 if (rPr?.getAttribute('i') === '1') frag = `<i>${frag}</i>`;
+                if (rPr?.getAttribute('u') && rPr.getAttribute('u') !== 'none') frag = `<u>${frag}</u>`;
                 pText += frag;
               });
               if (pText || runs.length === 0) {
@@ -557,17 +619,20 @@
 
             const shapeType = PRST_TO_SHAPE[prst] || 'rect';
             slide.elements.push(WP.defaultElement({
-              type: isTxBox || fillType === 'none' ? 'text' : 'shape',
+              type: isTxBox || (fillType === 'none' && strokeWidth === 0) ? 'text' : 'shape',
               shapeType,
               name, x, y, w, h, rotation: rot,
-              fillType, fillColor,
-              color: fg, fontSize, align,
+              fillType, fillColor, fillGradEnd,
+              strokeColor, strokeWidth,
+              color: fg, fontSize, fontFamily, align,
               html: htmlParts.join('')
             }));
           } else if (ln === 'pic') {
             const xfrm = node.getElementsByTagNameNS('*', 'xfrm')[0];
             const off = xfrm?.getElementsByTagNameNS('*', 'off')[0];
             const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
+            const cNvPr = node.getElementsByTagNameNS('*', 'cNvPr')[0];
+            const picName = cNvPr?.getAttribute('name') || cNvPr?.getAttribute('descr') || 'Picture';
             const blip = node.getElementsByTagNameNS('*', 'blip')[0];
             const rId = blip?.getAttribute('r:embed') || blip?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
             const target = sRels[rId];
@@ -575,12 +640,15 @@
               const norm = target.startsWith('../') ? 'ppt/' + target.slice(3) : 'ppt/slides/' + target;
               const imgBytes = entries.get(norm);
               if (imgBytes) {
-                const mime = norm.endsWith('.png') ? 'image/png' : 'image/jpeg';
+                const extLower = norm.split('.').pop().toLowerCase();
+                const mime = extLower === 'png' ? 'image/png' : extLower === 'gif' ? 'image/gif' : extLower === 'svg' ? 'image/svg+xml' : extLower === 'webp' ? 'image/webp' : 'image/jpeg';
                 let bin = '';
                 for (let k = 0; k < imgBytes.length; k++) bin += String.fromCharCode(imgBytes[k]);
                 const src = `data:${mime};base64,${btoa(bin)}`;
                 slide.elements.push(WP.defaultElement({
-                  type: 'image', name: 'Imported Image', src,
+                  type: 'image', name: picName, src,
+                  altText: cNvPr?.getAttribute('descr') || '',
+                  pptxRelId: rId, pptxMediaPath: norm,
                   x: Math.round(parseInt(off?.getAttribute('x') || '0', 10) / EMU),
                   y: Math.round(parseInt(off?.getAttribute('y') || '0', 10) / EMU),
                   w: Math.max(40, Math.round(parseInt(ext?.getAttribute('cx') || '2000000', 10) / EMU)),
@@ -589,13 +657,85 @@
                 }));
               }
             }
+          } else if (ln === 'graphicFrame') {
+            const tbl = node.getElementsByTagNameNS('*', 'tbl')[0];
+            if (tbl) {
+              const xfrm = node.getElementsByTagNameNS('*', 'xfrm')[0];
+              const off = xfrm?.getElementsByTagNameNS('*', 'off')[0];
+              const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
+              const trs = Array.from(tbl.getElementsByTagNameNS('*', 'tr'));
+              const cells = trs.map(tr => Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc => {
+                const txt = Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join(' ');
+                const tcPr = tc.getElementsByTagNameNS('*', 'tcPr')[0];
+                const bg = resolveClr(tcPr);
+                return { html: xmlEsc(txt), bg: bg || undefined };
+              }));
+              if (cells.length) {
+                slide.elements.push(WP.defaultElement({
+                  type: 'table', name: 'Imported Table',
+                  x: Math.round(parseInt(off?.getAttribute('x') || '800000', 10) / EMU),
+                  y: Math.round(parseInt(off?.getAttribute('y') || '1200000', 10) / EMU),
+                  w: Math.max(120, Math.round(parseInt(ext?.getAttribute('cx') || '6000000', 10) / EMU)),
+                  h: Math.max(60, Math.round(parseInt(ext?.getAttribute('cy') || '3000000', 10) / EMU)),
+                  cells, headerRow: true, bandedRows: true, fontSize: 16
+                }));
+              }
+            }
           }
         });
       }
+
+      // Import Speaker Notes if referenced in slide rels
+      const notesTarget = Object.values(sRels).find(t => t.includes('notesSlide'));
+      if (notesTarget) {
+        const nPath = notesTarget.startsWith('../') ? 'ppt/' + notesTarget.slice(3) : 'ppt/slides/' + notesTarget;
+        const nDoc = getXml(nPath);
+        if (nDoc) {
+          const texts = Array.from(nDoc.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join(' ').trim();
+          if (texts) slide.notes = texts;
+        }
+      }
+
       deck.slides.push(slide);
     }
     if (!deck.slides.length) deck.slides.push(WP.createSlide('title', deck));
     return deck;
+  };
+
+  // --- Patch Original PPTX ZIP Directly with Replaced Slot Images (Preserves 100% Original Master XML!) ---
+  WP.exportPatchedPPTX = async function (rawBase64, slotReplacements, outName = 'presentation') {
+    const bin = atob(rawBase64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const entries = await readZipEntries(bytes.buffer);
+    const parser = new DOMParser();
+    const ser = new XMLSerializer();
+
+    let slotCounter = 1;
+    for (const rep of slotReplacements) {
+      if (!rep.dataUrl || !rep.pptxRelsPath || !rep.pptxRelId) continue;
+      const parsed = dataUrlToBytes(rep.dataUrl);
+      if (!parsed) continue;
+      const mediaName = `wp_slot_${slotCounter++}.${parsed.ext}`;
+      entries.set(`ppt/media/${mediaName}`, parsed.bytes);
+
+      const relRaw = entries.get(rep.pptxRelsPath);
+      if (relRaw) {
+        const doc = parser.parseFromString(td.decode(relRaw), 'application/xml');
+        Array.from(doc.getElementsByTagName('Relationship')).forEach(r => {
+          if (r.getAttribute('Id') === rep.pptxRelId) {
+            r.setAttribute('Target', `../media/${mediaName}`);
+          }
+        });
+        entries.set(rep.pptxRelsPath, te.encode(ser.serializeToString(doc)));
+      }
+    }
+
+    const outFiles = [];
+    entries.forEach((data, name) => outFiles.push({ name, data }));
+    const blob = makeZipBlob(outFiles);
+    WP.downloadBlob(blob, outName + '.pptx');
+    WP.toast('Exported final .pptx preserving original PowerPoint template XML!');
   };
 
   WP.downloadBlob = function (blob, filename) {
@@ -676,20 +816,22 @@ fit();show(0);
     const img = new Image();
     const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const dpr = 2; // 2x HiDPI crisp PNG export (e.g. 2560x1440)
     const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
+    canvas.width = w * dpr; canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
+    ctx.scale(dpr, dpr);
+    ctx.drawImage(img, 0, 0, w, h);
     canvas.toBlob(blob => {
       if (blob) {
         WP.downloadBlob(blob, `${deck.title || 'slide'}_slide.png`);
-        WP.toast('Exported slide as PNG');
+        WP.toast('Exported crisp 2x HiDPI slide PNG');
       }
     }, 'image/png');
   };
 
-  // --- Print / Export PDF ---
-  WP.printDeck = function (deck) {
+  // --- Print / Export PDF (Slides or Multi-Slide Handouts) ---
+  WP.printDeck = function (deck, perPage = 1) {
     let pd = document.getElementById('print-deck');
     if (!pd) {
       pd = document.createElement('div');
@@ -698,13 +840,35 @@ fit();show(0);
       document.body.appendChild(pd);
     }
     const w = deck.master.width, h = deck.master.height;
-    pd.innerHTML = deck.slides.map((s, idx) => {
-      const bg = WP.renderBackgroundCSS(s, deck);
-      const extraBg = WP.renderBackgroundExtraStyle(s, deck);
-      const decor = WP.renderThemeDecorSVG(s, deck);
-      const els = s.elements.filter(e => e.visible !== false).map(el => WP.renderElementHTML(el, deck, 'prt_' + idx)).join('');
-      return `<div class="print-slide-page" style="width:${w}px;height:${h}px;background:${bg};${extraBg};zoom:0.72">${decor}${els}</div>`;
-    }).join('');
+    if (perPage > 1) {
+      const chunks = [];
+      for (let i = 0; i < deck.slides.length; i += perPage) chunks.push(deck.slides.slice(i, i + perPage));
+      const scale = perPage === 2 ? 0.45 : 0.32;
+      pd.innerHTML = chunks.map(grp => {
+        const cards = grp.map(s => {
+          const idx = deck.slides.indexOf(s);
+          const bg = WP.renderBackgroundCSS(s, deck);
+          const decor = WP.renderThemeDecorSVG(s, deck);
+          const els = s.elements.filter(e => e.visible !== false).map(el => WP.renderElementHTML(el, deck, 'hnd_' + idx)).join('');
+          return `<div style="border:1px solid #999;padding:8px;border-radius:4px">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px">Slide ${idx + 1}</div>
+            <div style="width:${w * scale}px;height:${h * scale}px;overflow:hidden;position:relative">
+              <div style="width:${w}px;height:${h}px;background:${bg};transform:scale(${scale});transform-origin:top left">${decor}${els}</div>
+            </div>
+            <div style="margin-top:6px;font-size:10px;color:#555;border-top:1px dashed #ccc;padding-top:4px">${xmlEsc(s.notes || 'Notes: _______________________________________')}</div>
+          </div>`;
+        }).join('');
+        return `<div class="print-slide-page" style="display:grid;grid-template-columns:${perPage === 2 ? '1fr' : '1fr 1fr'};gap:16px;padding:24px">${cards}</div>`;
+      }).join('');
+    } else {
+      pd.innerHTML = deck.slides.map((s, idx) => {
+        const bg = WP.renderBackgroundCSS(s, deck);
+        const extraBg = WP.renderBackgroundExtraStyle(s, deck);
+        const decor = WP.renderThemeDecorSVG(s, deck);
+        const els = s.elements.filter(e => e.visible !== false).map(el => WP.renderElementHTML(el, deck, 'prt_' + idx)).join('');
+        return `<div class="print-slide-page" style="width:${w}px;height:${h}px;background:${bg};${extraBg};zoom:0.72">${decor}${els}</div>`;
+      }).join('');
+    }
     setTimeout(() => window.print(), 100);
   };
 })(window);

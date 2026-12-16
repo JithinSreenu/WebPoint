@@ -78,10 +78,13 @@ html, body {
   width: 100%; height: 100%;
   overflow: hidden;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--fg-primary);
   background: var(--bg-app);
   user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 button, input, select, textarea {
@@ -329,14 +332,26 @@ button, input, select, textarea {
 
 .rib-btn-lg {
   flex-direction: column;
-  height: 58px;
-  min-width: 48px;
-  padding: 4px 7px;
-  gap: 3px;
+  height: 60px;
+  min-width: 52px;
+  padding: 5px 8px;
+  gap: 4px;
   font-size: 11px;
+  font-weight: 500;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
 }
-.rib-btn-lg .rib-ico { font-size: 20px; line-height: 1; }
+.rib-btn-lg .rib-ico {
+  font-size: 19px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rib-btn-lg .rib-ico svg { width: 20px; height: 20px; display: block; }
 .rib-ico { font-size: 14px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.rib-ico svg { width: 14px; height: 14px; display: block; }
 
 .rib-select, .rib-input {
   background: var(--bg-surface);
@@ -599,7 +614,8 @@ button, input, select, textarea {
 #slide-stage-outer {
   position: relative;
   flex-shrink: 0;
-  box-shadow: 0 8px 28px rgba(0,0,0,0.22);
+  box-shadow: 0 10px 32px rgba(0,0,0,0.22), 0 1px 4px rgba(0,0,0,0.12);
+  border-radius: 2px;
 }
 
 #slide-stage {
@@ -1001,7 +1017,8 @@ button, input, select, textarea {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.48);
+  background: rgba(0,0,0,0.52);
+  backdrop-filter: blur(3px);
   z-index: 4000;
   display: flex;
   align-items: center;
@@ -1011,11 +1028,11 @@ button, input, select, textarea {
 .modal-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
   width: 100%;
-  max-width: 720px;
-  max-height: 88vh;
+  max-width: 860px;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1323,12 +1340,13 @@ button, input, select, textarea {
         <div class="app-brand">
           <span class="app-logo">P</span>
           <span>WebPoint</span>
+          <span style="font-size:10px;opacity:0.78;font-weight:500">v1.1.0</span>
         </div>
-        <button class="qat-btn" id="btn-save-quick" title="Save Project (.webpoint.json) [Ctrl+S]">💾</button>
-        <button class="qat-btn" id="btn-undo" title="Undo [Ctrl+Z]">↶</button>
-        <button class="qat-btn" id="btn-redo" title="Redo [Ctrl+Y]">↷</button>
-        <button class="qat-btn" id="btn-present-quick" title="Start Slide Show from Beginning [F5]">▶</button>
-        <button class="qat-btn" id="btn-export-pptx-quick" title="Export Real PowerPoint (.pptx)">📤 .pptx</button>
+        <button class="qat-btn" id="btn-save-quick" title="Save Project (.webpoint.json) [Ctrl+S]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+        <button class="qat-btn" id="btn-undo" title="Undo [Ctrl+Z]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+        <button class="qat-btn" id="btn-redo" title="Redo [Ctrl+Y]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg></button>
+        <button class="qat-btn" id="btn-present-quick" title="Start Slide Show from Beginning [F5]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
+        <button class="qat-btn" id="btn-export-pptx-quick" title="Export Real PowerPoint (.pptx)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> .pptx</button>
       </div>
       <div class="doc-title-wrap">
         <input id="doc-title-input" type="text" value="Presentation1" aria-label="Presentation Title">
@@ -1490,6 +1508,8 @@ button, input, select, textarea {
 
   const WP = (global.WP = global.WP || {});
 
+  WP.VERSION = '1.1.0';
+
   WP.uid = function (prefix = 'id') {
     return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
   };
@@ -1536,6 +1556,7 @@ button, input, select, textarea {
       groupId: null,
       altText: '',
       hyperlink: null,
+      imageMask: 'none', // none | circle | roundRect | diamond | hexagon | star5 | triangle
       shadow: { enabled: false, x: 4, y: 6, blur: 12, color: 'rgba(0,0,0,0.28)' },
       glow: { enabled: false, size: 12, color: '#FFD166' },
       blur: 0,
@@ -1874,6 +1895,98 @@ button, input, select, textarea {
     div.textContent = msg;
     container.appendChild(div);
     setTimeout(() => div.remove(), 2600);
+  };
+
+  // --- Offline IndexedDB Key-Value Store (with localStorage fallback) ---
+  WP.db = {
+    _open() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('No IDB'));
+        const req = indexedDB.open('WebPointOfflineDB', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    },
+    async get(key, fallback = null) {
+      try {
+        const db = await this._open();
+        return await new Promise((res, rej) => {
+          const tx = db.transaction('kv', 'readonly');
+          const r = tx.objectStore('kv').get(key);
+          r.onsuccess = () => res(r.result !== undefined ? r.result : fallback);
+          r.onerror = () => rej(r.error);
+        });
+      } catch {
+        try { const v = localStorage.getItem('wp_idb_' + key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      }
+    },
+    async set(key, val) {
+      try {
+        const db = await this._open();
+        return await new Promise((res, rej) => {
+          const tx = db.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(val, key);
+          tx.oncomplete = () => res(true);
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch {
+        try { localStorage.setItem('wp_idb_' + key, JSON.stringify(val)); } catch {}
+      }
+    }
+  };
+
+  WP.getCustomTemplates = async function () {
+    return (await WP.db.get('custom_templates', [])) || [];
+  };
+  WP.saveCustomTemplate = async function (tpl) {
+    const list = await WP.getCustomTemplates();
+    const idx = list.findIndex(t => t.id === tpl.id);
+    if (idx >= 0) list[idx] = tpl;
+    else list.unshift(tpl);
+    await WP.db.set('custom_templates', list);
+    return list;
+  };
+  WP.deleteCustomTemplate = async function (id) {
+    const list = (await WP.getCustomTemplates()).filter(t => t.id !== id);
+    await WP.db.set('custom_templates', list);
+    return list;
+  };
+
+  WP.getSnapshots = async function () {
+    return (await WP.db.get('snapshots', [])) || [];
+  };
+  WP.saveSnapshot = async function (name) {
+    const list = await WP.getSnapshots();
+    list.unshift({
+      id: WP.uid('snap'),
+      name: name || ('Checkpoint ' + new Date().toLocaleTimeString()),
+      title: WP.state.deck.title,
+      slidesCount: WP.state.deck.slides.length,
+      createdAt: new Date().toISOString(),
+      deck: WP.deepClone(WP.state.deck)
+    });
+    await WP.db.set('snapshots', list.slice(0, 20));
+    return list;
+  };
+
+  WP.getBrandKit = function () {
+    try {
+      return JSON.parse(localStorage.getItem('wp_brand_kit_v1') || 'null') || {
+        name: 'Default Brand',
+        primary: '#C43E1C',
+        secondary: '#1F3864',
+        accent: '#0078D4',
+        surface: '#F4F6F9',
+        fontTitle: 'Segoe UI, Arial, sans-serif',
+        fontBody: 'Segoe UI, Arial, sans-serif'
+      };
+    } catch { return { name: 'Default Brand', primary: '#C43E1C', secondary: '#1F3864', accent: '#0078D4', surface: '#F4F6F9', fontTitle: 'Segoe UI, Arial, sans-serif', fontBody: 'Segoe UI, Arial, sans-serif' }; }
+  };
+  WP.saveBrandKit = function (kit) {
+    try { localStorage.setItem('wp_brand_kit_v1', JSON.stringify(kit)); } catch {}
   };
 })(window);
 
@@ -3341,7 +3454,7 @@ button, input, select, textarea {
     WP.toast('Exported real PowerPoint (.pptx) file!');
   };
 
-  // --- Import Real OpenXML .pptx ---
+  // --- Import Real OpenXML .pptx (Theme Colors, Gradients, Strokes, Tables, Images, Notes) ---
   WP.importPPTX = async function (arrayBuffer, fileName = 'Imported Deck') {
     const entries = await readZipEntries(arrayBuffer);
     const parser = new DOMParser();
@@ -3351,6 +3464,35 @@ button, input, select, textarea {
       const b = entries.get(path);
       if (!b) return null;
       return parser.parseFromString(td.decode(b), 'application/xml');
+    };
+
+    // Parse theme color scheme
+    const themeColors = {
+      dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F3864', lt2: '#E7E6E6',
+      accent1: '#4472C4', accent2: '#ED7D31', accent3: '#A5A5A5',
+      accent4: '#FFC000', accent5: '#5B9BD5', accent6: '#70AD47',
+      tx1: '#000000', bg1: '#FFFFFF', tx2: '#1F3864', bg2: '#E7E6E6'
+    };
+    const themeDoc = getXml('ppt/theme/theme1.xml');
+    if (themeDoc) {
+      ['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].forEach(k => {
+        const tag = themeDoc.getElementsByTagNameNS('*', k)[0];
+        const srgb = tag?.getElementsByTagNameNS('*', 'srgbClr')[0]?.getAttribute('val');
+        const sys = tag?.getElementsByTagNameNS('*', 'sysClr')[0]?.getAttribute('lastClr');
+        if (srgb) themeColors[k] = '#' + srgb;
+        else if (sys) themeColors[k] = '#' + sys;
+      });
+      themeColors.bg1 = themeColors.lt1; themeColors.tx1 = themeColors.dk1;
+      themeColors.bg2 = themeColors.lt2; themeColors.tx2 = themeColors.dk2;
+    }
+
+    const resolveClr = (container) => {
+      if (!container) return null;
+      const sc = container.getElementsByTagNameNS('*', 'srgbClr')[0];
+      if (sc) return '#' + sc.getAttribute('val');
+      const sch = container.getElementsByTagNameNS('*', 'schemeClr')[0];
+      if (sch) return themeColors[sch.getAttribute('val')] || null;
+      return null;
     };
 
     const presDoc = getXml('ppt/presentation.xml');
@@ -3396,11 +3538,22 @@ button, input, select, textarea {
 
       const slide = WP.createSlide('blank', deck);
       slide.elements = [];
+      slide.pptxPath = sPath;
+      slide.pptxRelsPath = relsPath;
 
-      // Background solid fill
-      const bgClr = sDoc.querySelector('bg solidFill srgbClr') || sDoc.getElementsByTagNameNS('*', 'bg')[0]?.getElementsByTagNameNS('*', 'srgbClr')[0];
-      if (bgClr) {
-        slide.background = { type: 'solid', color: '#' + bgClr.getAttribute('val'), gradStart: '#fff', gradEnd: '#fff', gradAngle: 135, pattern: 'dots', image: '' };
+      // Background fill (solid or gradient)
+      const bgNode = sDoc.getElementsByTagNameNS('*', 'bg')[0];
+      if (bgNode) {
+        const bgGrad = bgNode.getElementsByTagNameNS('*', 'gradFill')[0];
+        if (bgGrad) {
+          const gs = Array.from(bgGrad.getElementsByTagNameNS('*', 'gs'));
+          const c1 = resolveClr(gs[0]) || '#FFFFFF';
+          const c2 = resolveClr(gs[gs.length - 1]) || c1;
+          slide.background = { type: 'gradient', color: c1, gradStart: c1, gradEnd: c2, gradAngle: 135, pattern: 'dots', image: '' };
+        } else {
+          const bgCol = resolveClr(bgNode);
+          if (bgCol) slide.background = { type: 'solid', color: bgCol, gradStart: bgCol, gradEnd: bgCol, gradAngle: 135, pattern: 'dots', image: '' };
+        }
       }
 
       const spTree = sDoc.getElementsByTagNameNS('*', 'spTree')[0];
@@ -3426,12 +3579,30 @@ button, input, select, textarea {
             const isTxBox = cNvSpPr?.getAttribute('txBox') === '1';
 
             const spPr = node.getElementsByTagNameNS('*', 'spPr')[0];
-            let fillType = 'none', fillColor = '#4472C4';
+            let fillType = 'none', fillColor = '#4472C4', fillGradEnd = '#1F3864';
             const sf = spPr?.getElementsByTagNameNS('*', 'solidFill')[0];
-            const sc = sf?.getElementsByTagNameNS('*', 'srgbClr')[0];
-            if (sc) { fillType = 'solid'; fillColor = '#' + sc.getAttribute('val'); }
+            const gf = spPr?.getElementsByTagNameNS('*', 'gradFill')[0];
+            if (gf) {
+              const gs = Array.from(gf.getElementsByTagNameNS('*', 'gs'));
+              fillType = 'gradient';
+              fillColor = resolveClr(gs[0]) || fillColor;
+              fillGradEnd = resolveClr(gs[gs.length - 1]) || fillColor;
+            } else if (sf) {
+              const c = resolveClr(sf);
+              if (c) { fillType = 'solid'; fillColor = c; }
+            }
 
-            let fontSize = 20, fg = '#1F1F1F', align = 'left';
+            let strokeColor = 'transparent', strokeWidth = 0;
+            const lnNode = spPr?.getElementsByTagNameNS('*', 'ln')[0];
+            if (lnNode && !lnNode.getElementsByTagNameNS('*', 'noFill').length) {
+              const lc = resolveClr(lnNode);
+              if (lc) {
+                strokeColor = lc;
+                strokeWidth = Math.max(1, Math.round(parseInt(lnNode.getAttribute('w') || '12700', 10) / 12700));
+              }
+            }
+
+            let fontSize = 20, fg = '#1F1F1F', align = 'left', fontFamily = 'Segoe UI, Arial, sans-serif';
             const pNodes = Array.from(node.getElementsByTagNameNS('*', 'p'));
             const htmlParts = [];
             pNodes.forEach(p => {
@@ -3439,17 +3610,21 @@ button, input, select, textarea {
               const algn = pPr?.getAttribute('algn');
               if (algn === 'ctr') align = 'center';
               else if (algn === 'r') align = 'right';
+              else if (algn === 'just') align = 'justify';
               const runs = Array.from(p.getElementsByTagNameNS('*', 'r'));
               let pText = '';
               runs.forEach(r => {
                 const rPr = r.getElementsByTagNameNS('*', 'rPr')[0];
                 const t = r.getElementsByTagNameNS('*', 't')[0]?.textContent || '';
                 if (rPr?.getAttribute('sz')) fontSize = Math.round(parseInt(rPr.getAttribute('sz'), 10) / 75);
-                const rc = rPr?.getElementsByTagNameNS('*', 'srgbClr')[0];
-                if (rc) fg = '#' + rc.getAttribute('val');
+                const lat = rPr?.getElementsByTagNameNS('*', 'latin')[0]?.getAttribute('typeface');
+                if (lat) fontFamily = `${lat}, Segoe UI, sans-serif`;
+                const rc = resolveClr(rPr);
+                if (rc) fg = rc;
                 let frag = xmlEsc(t);
                 if (rPr?.getAttribute('b') === '1') frag = `<b>${frag}</b>`;
                 if (rPr?.getAttribute('i') === '1') frag = `<i>${frag}</i>`;
+                if (rPr?.getAttribute('u') && rPr.getAttribute('u') !== 'none') frag = `<u>${frag}</u>`;
                 pText += frag;
               });
               if (pText || runs.length === 0) {
@@ -3460,17 +3635,20 @@ button, input, select, textarea {
 
             const shapeType = PRST_TO_SHAPE[prst] || 'rect';
             slide.elements.push(WP.defaultElement({
-              type: isTxBox || fillType === 'none' ? 'text' : 'shape',
+              type: isTxBox || (fillType === 'none' && strokeWidth === 0) ? 'text' : 'shape',
               shapeType,
               name, x, y, w, h, rotation: rot,
-              fillType, fillColor,
-              color: fg, fontSize, align,
+              fillType, fillColor, fillGradEnd,
+              strokeColor, strokeWidth,
+              color: fg, fontSize, fontFamily, align,
               html: htmlParts.join('')
             }));
           } else if (ln === 'pic') {
             const xfrm = node.getElementsByTagNameNS('*', 'xfrm')[0];
             const off = xfrm?.getElementsByTagNameNS('*', 'off')[0];
             const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
+            const cNvPr = node.getElementsByTagNameNS('*', 'cNvPr')[0];
+            const picName = cNvPr?.getAttribute('name') || cNvPr?.getAttribute('descr') || 'Picture';
             const blip = node.getElementsByTagNameNS('*', 'blip')[0];
             const rId = blip?.getAttribute('r:embed') || blip?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
             const target = sRels[rId];
@@ -3478,12 +3656,15 @@ button, input, select, textarea {
               const norm = target.startsWith('../') ? 'ppt/' + target.slice(3) : 'ppt/slides/' + target;
               const imgBytes = entries.get(norm);
               if (imgBytes) {
-                const mime = norm.endsWith('.png') ? 'image/png' : 'image/jpeg';
+                const extLower = norm.split('.').pop().toLowerCase();
+                const mime = extLower === 'png' ? 'image/png' : extLower === 'gif' ? 'image/gif' : extLower === 'svg' ? 'image/svg+xml' : extLower === 'webp' ? 'image/webp' : 'image/jpeg';
                 let bin = '';
                 for (let k = 0; k < imgBytes.length; k++) bin += String.fromCharCode(imgBytes[k]);
                 const src = `data:${mime};base64,${btoa(bin)}`;
                 slide.elements.push(WP.defaultElement({
-                  type: 'image', name: 'Imported Image', src,
+                  type: 'image', name: picName, src,
+                  altText: cNvPr?.getAttribute('descr') || '',
+                  pptxRelId: rId, pptxMediaPath: norm,
                   x: Math.round(parseInt(off?.getAttribute('x') || '0', 10) / EMU),
                   y: Math.round(parseInt(off?.getAttribute('y') || '0', 10) / EMU),
                   w: Math.max(40, Math.round(parseInt(ext?.getAttribute('cx') || '2000000', 10) / EMU)),
@@ -3492,13 +3673,85 @@ button, input, select, textarea {
                 }));
               }
             }
+          } else if (ln === 'graphicFrame') {
+            const tbl = node.getElementsByTagNameNS('*', 'tbl')[0];
+            if (tbl) {
+              const xfrm = node.getElementsByTagNameNS('*', 'xfrm')[0];
+              const off = xfrm?.getElementsByTagNameNS('*', 'off')[0];
+              const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
+              const trs = Array.from(tbl.getElementsByTagNameNS('*', 'tr'));
+              const cells = trs.map(tr => Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc => {
+                const txt = Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join(' ');
+                const tcPr = tc.getElementsByTagNameNS('*', 'tcPr')[0];
+                const bg = resolveClr(tcPr);
+                return { html: xmlEsc(txt), bg: bg || undefined };
+              }));
+              if (cells.length) {
+                slide.elements.push(WP.defaultElement({
+                  type: 'table', name: 'Imported Table',
+                  x: Math.round(parseInt(off?.getAttribute('x') || '800000', 10) / EMU),
+                  y: Math.round(parseInt(off?.getAttribute('y') || '1200000', 10) / EMU),
+                  w: Math.max(120, Math.round(parseInt(ext?.getAttribute('cx') || '6000000', 10) / EMU)),
+                  h: Math.max(60, Math.round(parseInt(ext?.getAttribute('cy') || '3000000', 10) / EMU)),
+                  cells, headerRow: true, bandedRows: true, fontSize: 16
+                }));
+              }
+            }
           }
         });
       }
+
+      // Import Speaker Notes if referenced in slide rels
+      const notesTarget = Object.values(sRels).find(t => t.includes('notesSlide'));
+      if (notesTarget) {
+        const nPath = notesTarget.startsWith('../') ? 'ppt/' + notesTarget.slice(3) : 'ppt/slides/' + notesTarget;
+        const nDoc = getXml(nPath);
+        if (nDoc) {
+          const texts = Array.from(nDoc.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join(' ').trim();
+          if (texts) slide.notes = texts;
+        }
+      }
+
       deck.slides.push(slide);
     }
     if (!deck.slides.length) deck.slides.push(WP.createSlide('title', deck));
     return deck;
+  };
+
+  // --- Patch Original PPTX ZIP Directly with Replaced Slot Images (Preserves 100% Original Master XML!) ---
+  WP.exportPatchedPPTX = async function (rawBase64, slotReplacements, outName = 'presentation') {
+    const bin = atob(rawBase64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const entries = await readZipEntries(bytes.buffer);
+    const parser = new DOMParser();
+    const ser = new XMLSerializer();
+
+    let slotCounter = 1;
+    for (const rep of slotReplacements) {
+      if (!rep.dataUrl || !rep.pptxRelsPath || !rep.pptxRelId) continue;
+      const parsed = dataUrlToBytes(rep.dataUrl);
+      if (!parsed) continue;
+      const mediaName = `wp_slot_${slotCounter++}.${parsed.ext}`;
+      entries.set(`ppt/media/${mediaName}`, parsed.bytes);
+
+      const relRaw = entries.get(rep.pptxRelsPath);
+      if (relRaw) {
+        const doc = parser.parseFromString(td.decode(relRaw), 'application/xml');
+        Array.from(doc.getElementsByTagName('Relationship')).forEach(r => {
+          if (r.getAttribute('Id') === rep.pptxRelId) {
+            r.setAttribute('Target', `../media/${mediaName}`);
+          }
+        });
+        entries.set(rep.pptxRelsPath, te.encode(ser.serializeToString(doc)));
+      }
+    }
+
+    const outFiles = [];
+    entries.forEach((data, name) => outFiles.push({ name, data }));
+    const blob = makeZipBlob(outFiles);
+    WP.downloadBlob(blob, outName + '.pptx');
+    WP.toast('Exported final .pptx preserving original PowerPoint template XML!');
   };
 
   WP.downloadBlob = function (blob, filename) {
@@ -3579,20 +3832,22 @@ fit();show(0);
     const img = new Image();
     const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const dpr = 2; // 2x HiDPI crisp PNG export (e.g. 2560x1440)
     const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
+    canvas.width = w * dpr; canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
+    ctx.scale(dpr, dpr);
+    ctx.drawImage(img, 0, 0, w, h);
     canvas.toBlob(blob => {
       if (blob) {
         WP.downloadBlob(blob, `${deck.title || 'slide'}_slide.png`);
-        WP.toast('Exported slide as PNG');
+        WP.toast('Exported crisp 2x HiDPI slide PNG');
       }
     }, 'image/png');
   };
 
-  // --- Print / Export PDF ---
-  WP.printDeck = function (deck) {
+  // --- Print / Export PDF (Slides or Multi-Slide Handouts) ---
+  WP.printDeck = function (deck, perPage = 1) {
     let pd = document.getElementById('print-deck');
     if (!pd) {
       pd = document.createElement('div');
@@ -3601,14 +3856,532 @@ fit();show(0);
       document.body.appendChild(pd);
     }
     const w = deck.master.width, h = deck.master.height;
-    pd.innerHTML = deck.slides.map((s, idx) => {
-      const bg = WP.renderBackgroundCSS(s, deck);
-      const extraBg = WP.renderBackgroundExtraStyle(s, deck);
-      const decor = WP.renderThemeDecorSVG(s, deck);
-      const els = s.elements.filter(e => e.visible !== false).map(el => WP.renderElementHTML(el, deck, 'prt_' + idx)).join('');
-      return `<div class="print-slide-page" style="width:${w}px;height:${h}px;background:${bg};${extraBg};zoom:0.72">${decor}${els}</div>`;
-    }).join('');
+    if (perPage > 1) {
+      const chunks = [];
+      for (let i = 0; i < deck.slides.length; i += perPage) chunks.push(deck.slides.slice(i, i + perPage));
+      const scale = perPage === 2 ? 0.45 : 0.32;
+      pd.innerHTML = chunks.map(grp => {
+        const cards = grp.map(s => {
+          const idx = deck.slides.indexOf(s);
+          const bg = WP.renderBackgroundCSS(s, deck);
+          const decor = WP.renderThemeDecorSVG(s, deck);
+          const els = s.elements.filter(e => e.visible !== false).map(el => WP.renderElementHTML(el, deck, 'hnd_' + idx)).join('');
+          return `<div style="border:1px solid #999;padding:8px;border-radius:4px">
+            <div style="font-size:11px;font-weight:700;margin-bottom:4px">Slide ${idx + 1}</div>
+            <div style="width:${w * scale}px;height:${h * scale}px;overflow:hidden;position:relative">
+              <div style="width:${w}px;height:${h}px;background:${bg};transform:scale(${scale});transform-origin:top left">${decor}${els}</div>
+            </div>
+            <div style="margin-top:6px;font-size:10px;color:#555;border-top:1px dashed #ccc;padding-top:4px">${xmlEsc(s.notes || 'Notes: _______________________________________')}</div>
+          </div>`;
+        }).join('');
+        return `<div class="print-slide-page" style="display:grid;grid-template-columns:${perPage === 2 ? '1fr' : '1fr 1fr'};gap:16px;padding:24px">${cards}</div>`;
+      }).join('');
+    } else {
+      pd.innerHTML = deck.slides.map((s, idx) => {
+        const bg = WP.renderBackgroundCSS(s, deck);
+        const extraBg = WP.renderBackgroundExtraStyle(s, deck);
+        const decor = WP.renderThemeDecorSVG(s, deck);
+        const els = s.elements.filter(e => e.visible !== false).map(el => WP.renderElementHTML(el, deck, 'prt_' + idx)).join('');
+        return `<div class="print-slide-page" style="width:${w}px;height:${h}px;background:${bg};${extraBg};zoom:0.72">${decor}${els}</div>`;
+      }).join('');
+    }
     setTimeout(() => window.print(), 100);
+  };
+})(window);
+
+
+/* === templates.js === */
+// WebPoint — PPTX Template Hub, Ordered Image Slot Automation & CSV/TXT Data-to-Image Generator
+(function (global) {
+  'use strict';
+  const WP = (global.WP = global.WP || {});
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  }
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  // --- Parse CSV / Delimited TXT cleanly ---
+  WP.parseDelimitedText = function (rawText) {
+    const lines = String(rawText || '').trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (!lines.length) return { headers: [], rows: [] };
+    const sample = lines[0];
+    const counts = { ',': (sample.match(/,/g) || []).length, '\t': (sample.match(/\t/g) || []).length, ';': (sample.match(/;/g) || []).length, '|': (sample.match(/\|/g) || []).length };
+    const delim = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][1] > 0
+      ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]
+      : ',';
+
+    const splitLine = (line) => {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === delim && !inQ) { out.push(cur.trim()); cur = ''; continue; }
+        cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    };
+
+    const headers = splitLine(lines[0]);
+    const rows = lines.slice(1).map(splitLine);
+    return { headers, rows, delim };
+  };
+
+  // --- Render CSV/TXT Data into a High-DPI PNG DataURL ---
+  WP.renderCsvToPngDataUrl = async function ({ rawText, visualType = 'column', title = 'Data Summary', width = 960, height = 560, palette }) {
+    const { headers, rows } = WP.parseDelimitedText(rawText);
+    if (!headers.length || !rows.length) throw new Error('CSV/TXT needs at least a header row and 1 data row');
+    const pal = palette || ['#C43E1C', '#1F3864', '#0078D4', '#107C10', '#FFB900', '#8764B8'];
+
+    let svgBody = '';
+    if (visualType === 'table') {
+      const rowH = Math.min(48, Math.max(26, (height - 90) / (rows.length + 1)));
+      const colW = (width - 60) / headers.length;
+      const startY = 64;
+      let tbl = `<rect width="${width}" height="${height}" rx="12" fill="#FFFFFF"/>
+        <text x="${width / 2}" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">${esc(title)}</text>`;
+      headers.forEach((h, ci) => {
+        const x = 30 + ci * colW;
+        tbl += `<rect x="${x}" y="${startY}" width="${colW - 2}" height="${rowH}" fill="${pal[1]}" rx="4"/>
+          <text x="${x + 12}" y="${startY + rowH * 0.65}" font-size="14" font-weight="700" fill="#FFFFFF">${esc(h)}</text>`;
+      });
+      rows.slice(0, 12).forEach((r, ri) => {
+        const y = startY + (ri + 1) * (rowH + 2);
+        const bg = ri % 2 === 0 ? '#F4F6FA' : '#FFFFFF';
+        r.forEach((val, ci) => {
+          const x = 30 + ci * colW;
+          tbl += `<rect x="${x}" y="${y}" width="${colW - 2}" height="${rowH}" fill="${bg}" stroke="#E2E8F0"/>
+            <text x="${x + 12}" y="${y + rowH * 0.65}" font-size="13" fill="#1E293B">${esc(val ?? '')}</text>`;
+        });
+      });
+      svgBody = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="font-family:'Segoe UI',Arial,sans-serif">${tbl}</svg>`;
+    } else if (visualType === 'cards') {
+      const items = rows.slice(0, 6);
+      const cols = Math.min(3, items.length);
+      const cw = (width - 60 - (cols - 1) * 18) / cols;
+      const numRows = Math.ceil(items.length / cols);
+      const ch = (height - 100 - (numRows - 1) * 18) / numRows;
+      let cards = `<rect width="${width}" height="${height}" rx="12" fill="#F8FAFC"/>
+        <text x="${width / 2}" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0F172A">${esc(title)}</text>`;
+      items.forEach((r, idx) => {
+        const c = idx % cols, rw = Math.floor(idx / cols);
+        const x = 30 + c * (cw + 18), y = 70 + rw * (ch + 18);
+        const col = pal[idx % pal.length];
+        cards += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+          <rect x="${x}" y="${y}" width="${cw}" height="8" rx="4" fill="${col}"/>
+          <text x="${x + cw / 2}" y="${y + ch * 0.45}" text-anchor="middle" font-size="34" font-weight="800" fill="${col}">${esc(r[1] || r[0])}</text>
+          <text x="${x + cw / 2}" y="${y + ch * 0.72}" text-anchor="middle" font-size="16" font-weight="600" fill="#475569">${esc(r[0])}</text>
+          ${r[2] ? `<text x="${x + cw / 2}" y="${y + ch * 0.88}" text-anchor="middle" font-size="13" fill="#64748B">${esc(r[2])}</text>` : ''}`;
+      });
+      svgBody = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="font-family:'Segoe UI',Arial,sans-serif">${cards}</svg>`;
+    } else {
+      // Chart SVG via existing WP.renderChartSVG!
+      const categories = rows.map(r => r[0] || '');
+      const series = [];
+      for (let ci = 1; ci < headers.length; ci++) {
+        series.push({
+          name: headers[ci] || ('Series ' + ci),
+          color: pal[(ci - 1) % pal.length],
+          values: rows.map(r => parseFloat(String(r[ci] || '0').replace(/[^0-9.\-]/g, '')) || 0)
+        });
+      }
+      if (!series.length) throw new Error('Need at least 2 columns (Category, Value) for a chart');
+      const innerSvg = WP.renderChartSVG({
+        w: width, h: height, chartType: visualType, title,
+        categories, series, showLegend: true, showValues: true,
+        fillType: 'solid', fillColor: '#FFFFFF', color: '#1E293B', borderRadius: 12
+      }, { palette: pal, bodyColor: '#1E293B' });
+      svgBody = innerSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    }
+
+    const img = new Image();
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgBody);
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const dpr = 2; // 2x HiDPI crisp chart/table PNG
+    const canvas = document.createElement('canvas');
+    canvas.width = width * dpr; canvas.height = height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL('image/png');
+  };
+
+  // --- Standalone & Slot-Integrated CSV/TXT -> Image Modal ---
+  WP.openCsvToImageModal = function (onConfirmPng = null, targetW = 960, targetH = 560) {
+    const sampleCsv = 'Quarter,Revenue ($M),Target ($M)\nQ1,4.2,3.8\nQ2,6.1,5.5\nQ3,8.4,7.2\nQ4,11.6,9.8';
+    WP.openModal('CSV / TXT Data → Visual Image Generator', `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="prop-row">
+            <button class="btn-secondary" id="csv-upload-file">📂 Load .csv / .txt File</button>
+            <select id="csv-vis-type" class="rib-select">
+              <option value="column">Column Chart Image</option>
+              <option value="bar">Bar Chart Image</option>
+              <option value="line">Line Chart Image</option>
+              <option value="area">Area Chart Image</option>
+              <option value="pie">Pie Chart Image</option>
+              <option value="doughnut">Doughnut Chart Image</option>
+              <option value="table">Styled Data Table Image</option>
+              <option value="cards">KPI Metric Cards Image</option>
+            </select>
+          </div>
+          <div class="prop-field"><label>Visual Title</label><input type="text" id="csv-title" value="Performance Overview"></div>
+          <div class="prop-field"><label>CSV or Delimited TXT Data (comma, tab, semicolon, or pipe)</label>
+            <textarea id="csv-raw" rows="8" style="font-family:Consolas,monospace;font-size:11px">${sampleCsv}</textarea>
+          </div>
+          <div class="prop-grid-2">
+            <div class="prop-field"><label>Width (px)</label><input type="number" id="csv-w" value="${targetW}"></div>
+            <div class="prop-field"><label>Height (px)</label><input type="number" id="csv-h" value="${targetH}"></div>
+          </div>
+          <button class="btn-primary" id="csv-render-btn">⚡ Generate Preview Image</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;border:1px solid var(--border-color);border-radius:8px;padding:10px;background:var(--bg-surface-2)">
+          <div style="font-size:11px;color:var(--fg-muted)">Generated Image Preview</div>
+          <img id="csv-preview-img" style="max-width:100%;max-height:280px;border-radius:6px;box-shadow:var(--shadow-sm)" alt="Preview">
+        </div>
+      </div>`, `
+      <button class="btn-secondary" id="csv-dl-png">💾 Download PNG</button>
+      <button class="btn-primary" id="csv-apply-btn">${onConfirmPng ? '✓ Use Image in Slot' : '✓ Insert Image on Slide'}</button>
+      <button class="btn-secondary" id="modal-close-btn">Cancel</button>`);
+
+    let latestPng = null;
+    const renderPreview = async () => {
+      try {
+        const rawText = document.getElementById('csv-raw').value;
+        const visualType = document.getElementById('csv-vis-type').value;
+        const title = document.getElementById('csv-title').value;
+        const width = Math.max(300, parseInt(document.getElementById('csv-w').value, 10) || 960);
+        const height = Math.max(200, parseInt(document.getElementById('csv-h').value, 10) || 560);
+        latestPng = await WP.renderCsvToPngDataUrl({ rawText, visualType, title, width, height });
+        document.getElementById('csv-preview-img').src = latestPng;
+      } catch (err) {
+        WP.toast('CSV parse error: ' + err.message);
+      }
+    };
+    renderPreview();
+
+    document.getElementById('csv-upload-file').onclick = () => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.csv,.txt,.tsv';
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { document.getElementById('csv-raw').value = r.result; renderPreview(); };
+        r.readAsText(f);
+      };
+      inp.click();
+    };
+    document.getElementById('csv-render-btn').onclick = renderPreview;
+    document.getElementById('csv-vis-type').onchange = renderPreview;
+    document.getElementById('csv-dl-png').onclick = () => {
+      if (!latestPng) return;
+      const a = document.createElement('a'); a.href = latestPng; a.download = 'csv_visual.png'; a.click();
+    };
+    document.getElementById('csv-apply-btn').onclick = async () => {
+      await renderPreview();
+      if (!latestPng) return;
+      WP.closeModal();
+      if (onConfirmPng) {
+        onConfirmPng(latestPng, document.getElementById('csv-raw').value);
+      } else {
+        WP.insertElement({
+          type: 'image', name: document.getElementById('csv-title').value || 'CSV Visual',
+          src: latestPng, x: 160, y: 140, w: 680, h: 400, html: ''
+        });
+      }
+    };
+  };
+
+  // --- Step 1: Upload PPTX & Configure Replaceable Slide/Image Slots ---
+  WP.openUploadTemplateWizard = function (existingDeck = null) {
+    let parsedDeck = existingDeck ? WP.deepClone(existingDeck) : null;
+    let rawBase64 = null;
+    let tplName = parsedDeck ? (parsedDeck.title + ' Template') : 'My PPTX Template';
+
+    const renderWizardBody = () => {
+      if (!parsedDeck) {
+        return `<div style="text-align:center;padding:30px 16px">
+          <div style="font-size:38px;margin-bottom:10px">📤</div>
+          <h3 style="margin:0 0 8px">Upload Any PowerPoint (.pptx) as a Reusable Template</h3>
+          <p style="color:var(--fg-secondary);max-width:480px;margin:0 auto 18px">
+            Choose a <code>.pptx</code> or <code>.webpoint.json</code> file. Next, select which slides and which images should become automated replacement slots (or CSV/TXT data-image slots).
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center">
+            <button class="btn-primary" id="wiz-pick-pptx">📂 Choose .pptx / .webpoint File</button>
+            <button class="btn-secondary" id="wiz-use-current">Use Current Open Presentation</button>
+          </div>
+        </div>`;
+      }
+
+      // Collect all image elements across slides
+      const slideBlocks = parsedDeck.slides.map((s, sIdx) => {
+        const imgs = s.elements.filter(e => e.type === 'image');
+        if (!imgs.length) {
+          return `<div class="prop-section" style="opacity:0.6">
+            <div class="prop-row"><b>Slide ${sIdx + 1}</b><span>No image elements on this slide (kept unchanged)</span></div>
+          </div>`;
+        }
+        return `<div class="prop-section">
+          <div class="prop-title">Slide ${sIdx + 1} (${imgs.length} image${imgs.length > 1 ? 's' : ''})</div>
+          ${imgs.map((img, iIdx) => `
+            <div style="display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--border-light);border-radius:6px;background:var(--bg-surface)">
+              <input type="checkbox" class="wiz-slot-chk" data-sidx="${sIdx}" data-elid="${img.id}" checked>
+              <img src="${img.src}" style="width:68px;height:44px;object-fit:cover;border-radius:4px;border:1px solid var(--border-color)">
+              <div style="flex:1;display:grid;grid-template-columns:1.3fr 1fr 70px;gap:6px;align-items:center">
+                <input type="text" class="wiz-slot-name" data-elid="${img.id}" value="${esc('Slide ' + (sIdx + 1) + ' - ' + (img.name || ('Image ' + (iIdx + 1))))}" placeholder="Slot Name">
+                <select class="wiz-slot-mode" data-elid="${img.id}">
+                  <option value="manual">Manual Image Upload</option>
+                  <option value="csv">CSV / TXT Data-Image Slot</option>
+                </select>
+                <input type="number" class="wiz-slot-order" data-elid="${img.id}" min="1" value="${sIdx * 10 + iIdx + 1}" title="Replacement Order">
+              </div>
+            </div>`).join('')}
+        </div>`;
+      }).join('');
+
+      return `<div style="display:flex;flex-direction:column;gap:10px">
+        <div class="prop-field"><label>Template Name</label><input type="text" id="wiz-tpl-name" value="${esc(tplName)}"></div>
+        <div style="font-size:12px;color:var(--fg-secondary)">Select which slides &amp; images to configure as dynamic replacement slots, set their <b>Source Type</b> (Manual Upload vs CSV/TXT Data Slot), and set their <b>Order</b>:</div>
+        <div style="max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">${slideBlocks}</div>
+      </div>`;
+    };
+
+    const refreshModal = () => {
+      WP.openModal('Create Automated PPTX Template', renderWizardBody(), parsedDeck
+        ? `<button class="btn-primary" id="wiz-save-tpl">✓ Save Configured Template</button><button class="btn-secondary" id="modal-close-btn">Cancel</button>`
+        : `<button class="btn-secondary" id="modal-close-btn">Cancel</button>`);
+
+      const body = document.getElementById('modal-body');
+      const pickBtn = body.querySelector('#wiz-pick-pptx');
+      if (pickBtn) {
+        pickBtn.onclick = () => {
+          const inp = document.createElement('input');
+          inp.type = 'file'; inp.accept = '.pptx,.json,.webpoint';
+          inp.onchange = async () => {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const buf = await f.arrayBuffer();
+            tplName = f.name.replace(/\.(pptx|json|webpoint)$/i, '');
+            if (f.name.toLowerCase().endsWith('.pptx')) {
+              rawBase64 = arrayBufferToBase64(buf);
+              parsedDeck = await WP.importPPTX(buf, f.name);
+            } else {
+              parsedDeck = JSON.parse(new TextDecoder().decode(buf));
+            }
+            refreshModal();
+          };
+          inp.click();
+        };
+      }
+      const curBtn = body.querySelector('#wiz-use-current');
+      if (curBtn) {
+        curBtn.onclick = () => {
+          parsedDeck = WP.deepClone(WP.state.deck);
+          tplName = (parsedDeck.title || 'Template') + ' Template';
+          refreshModal();
+        };
+      }
+      const saveBtn = document.getElementById('wiz-save-tpl');
+      if (saveBtn) {
+        saveBtn.onclick = async () => {
+          const name = document.getElementById('wiz-tpl-name').value.trim() || tplName;
+          const slots = [];
+          document.querySelectorAll('.wiz-slot-chk:checked').forEach(chk => {
+            const sIdx = parseInt(chk.dataset.sidx, 10);
+            const elId = chk.dataset.elid;
+            const el = parsedDeck.slides[sIdx].elements.find(e => e.id === elId);
+            slots.push({
+              id: WP.uid('slot'),
+              slideIdx: sIdx,
+              elementId: elId,
+              slotName: document.querySelector(`.wiz-slot-name[data-elid="${elId}"]`).value.trim() || ('Slide ' + (sIdx + 1) + ' Image'),
+              sourceMode: document.querySelector(`.wiz-slot-mode[data-elid="${elId}"]`).value,
+              order: parseInt(document.querySelector(`.wiz-slot-order[data-elid="${elId}"]`).value, 10) || 1,
+              w: el.w, h: el.h,
+              pptxRelsPath: parsedDeck.slides[sIdx].pptxRelsPath || null,
+              pptxRelId: el.pptxRelId || null,
+              defaultPreview: el.src
+            });
+          });
+          slots.sort((a, b) => a.slideIdx - b.slideIdx || a.order - b.order);
+          const tpl = {
+            id: WP.uid('ctpl'),
+            name,
+            createdAt: new Date().toISOString(),
+            slidesCount: parsedDeck.slides.length,
+            deck: parsedDeck,
+            rawBase64,
+            imageSlots: slots
+          };
+          await WP.saveCustomTemplate(tpl);
+          WP.closeModal();
+          WP.toast(`Saved template "${name}" with ${slots.length} image slot(s)!`);
+          WP.openRunTemplateDialog(tpl.id);
+        };
+      }
+    };
+    refreshModal();
+  };
+
+  // --- Step 2: Order Images Based on Slides & Generate Final PPTX / Open for Edits ---
+  WP.openRunTemplateDialog = async function (templateId) {
+    const list = await WP.getCustomTemplates();
+    const tpl = list.find(t => t.id === templateId);
+    if (!tpl) { WP.toast('Template not found'); return; }
+
+    const slots = WP.deepClone(tpl.imageSlots || []).sort((a, b) => a.order - b.order || a.slideIdx - b.slideIdx);
+    // assigned[i] holds { dataUrl, label }
+    const assigned = slots.map(s => ({ dataUrl: s.defaultPreview || '', label: 'Original Template Image', changed: false }));
+
+    const renderBody = () => {
+      if (!slots.length) {
+        return '<div>This template has no image slots configured. You can open it directly in the editor.</div>';
+      }
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <div style="font-size:12px;color:var(--fg-secondary)">
+            Order the replacement images to match each slide slot, or generate charts/tables from <b>CSV / TXT data</b>.
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn-secondary" id="run-bulk-imgs">🖼 Bulk Upload Images (Auto-Order)</button>
+          </div>
+        </div>
+        <div id="run-slots-list" style="max-height:350px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+          ${slots.map((sl, idx) => {
+            const cur = assigned[idx];
+            return `<div class="prop-section" style="padding:8px">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div style="min-width:68px;font-weight:700;color:var(--ppt-accent-text)">#${idx + 1} • Slide ${sl.slideIdx + 1}</div>
+                <img src="${cur.dataUrl}" style="width:78px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--border-color);background:#fff">
+                <div style="flex:1;min-width:0">
+                  <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sl.slotName)}</div>
+                  <div style="font-size:10px;color:var(--fg-muted)">${sl.sourceMode === 'csv' ? '📊 CSV/TXT Data Slot' : '🖼 Image Slot'} • ${sl.w}×${sl.h}px • ${cur.changed ? '<b style="color:#107C10">Replaced</b>' : 'Default'}</div>
+                </div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                  <button class="rib-btn" data-slot-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move image up">↑</button>
+                  <button class="rib-btn" data-slot-dn="${idx}" ${idx === slots.length - 1 ? 'disabled' : ''} title="Move image down">↓</button>
+                  <button class="btn-secondary" data-slot-pick="${idx}" style="padding:4px 8px">Upload Img</button>
+                  <button class="btn-secondary" data-slot-csv="${idx}" style="padding:4px 8px">CSV/TXT→Img</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    };
+
+    const drawModal = () => {
+      WP.openModal(`Generate Deck from "${tpl.name}" (Order Images by Slide)`, renderBody(), `
+        <button class="btn-secondary" id="run-export-direct">📤 Generate &amp; Download .pptx</button>
+        <button class="btn-primary" id="run-apply-edit">✨ Apply &amp; Open in Editor (for Edits)</button>
+        <button class="btn-secondary" id="modal-close-btn">Cancel</button>`);
+
+      const body = document.getElementById('modal-body');
+      body.querySelector('#run-bulk-imgs')?.addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+        inp.onchange = async () => {
+          const files = Array.from(inp.files || []);
+          for (let i = 0; i < Math.min(files.length, slots.length); i++) {
+            const url = await new Promise(res => {
+              const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(files[i]);
+            });
+            assigned[i] = { dataUrl: url, label: files[i].name, changed: true };
+          }
+          drawModal();
+        };
+        inp.click();
+      });
+
+      body.addEventListener('click', (ev) => {
+        const up = ev.target.closest('[data-slot-up]');
+        if (up) {
+          const i = parseInt(up.dataset.slotUp, 10);
+          if (i > 0) { [assigned[i - 1], assigned[i]] = [assigned[i], assigned[i - 1]]; drawModal(); }
+          return;
+        }
+        const dn = ev.target.closest('[data-slot-dn]');
+        if (dn) {
+          const i = parseInt(dn.dataset.slotDn, 10);
+          if (i < assigned.length - 1) { [assigned[i + 1], assigned[i]] = [assigned[i], assigned[i + 1]]; drawModal(); }
+          return;
+        }
+        const pk = ev.target.closest('[data-slot-pick]');
+        if (pk) {
+          const i = parseInt(pk.dataset.slotPick, 10);
+          const inp = document.createElement('input');
+          inp.type = 'file'; inp.accept = 'image/*';
+          inp.onchange = () => {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { assigned[i] = { dataUrl: r.result, label: f.name, changed: true }; drawModal(); };
+            r.readAsDataURL(f);
+          };
+          inp.click();
+          return;
+        }
+        const csvBtn = ev.target.closest('[data-slot-csv]');
+        if (csvBtn) {
+          const i = parseInt(csvBtn.dataset.slotCsv, 10);
+          WP.openCsvToImageModal((pngUrl) => {
+            assigned[i] = { dataUrl: pngUrl, label: 'CSV Chart Image', changed: true };
+            drawModal();
+          }, slots[i].w || 960, slots[i].h || 560);
+        }
+      });
+
+      const buildGeneratedDeck = () => {
+        const newDeck = WP.deepClone(tpl.deck);
+        newDeck.title = tpl.name + ' - Output';
+        const patchList = [];
+        slots.forEach((sl, idx) => {
+          const rep = assigned[idx];
+          if (!rep || !rep.dataUrl) return;
+          const slide = newDeck.slides[sl.slideIdx];
+          const el = slide?.elements.find(e => e.id === sl.elementId);
+          if (el) el.src = rep.dataUrl;
+          if (rep.changed && sl.pptxRelsPath && sl.pptxRelId) {
+            patchList.push({ pptxRelsPath: sl.pptxRelsPath, pptxRelId: sl.pptxRelId, dataUrl: rep.dataUrl });
+          }
+        });
+        return { newDeck, patchList };
+      };
+
+      document.getElementById('run-apply-edit').onclick = () => {
+        const { newDeck } = buildGeneratedDeck();
+        WP.saveToRecents(WP.state.deck);
+        WP.state.deck = newDeck;
+        WP.state.activeSlideIndex = 0;
+        WP.state.selectedIds = [];
+        WP.pushHistory('Apply Template Automation');
+        WP.closeModal();
+        WP.renderAll();
+        WP.toast('Template applied! Make any edits and export .pptx when ready.');
+      };
+
+      document.getElementById('run-export-direct').onclick = async () => {
+        const { newDeck, patchList } = buildGeneratedDeck();
+        if (tpl.rawBase64 && patchList.length) {
+          await WP.exportPatchedPPTX(tpl.rawBase64, patchList, newDeck.title);
+        } else {
+          WP.exportPPTX(newDeck);
+        }
+      };
+    };
+
+    drawModal();
   };
 })(window);
 
@@ -3664,7 +4437,16 @@ fit();show(0);
     if (el.type === 'image') {
       const br = el.borderRadius ? `border-radius:${el.borderRadius}px;` : '';
       const border = (el.strokeWidth > 0 && el.strokeColor !== 'transparent') ? `border:${el.strokeWidth}px ${el.strokeDash || 'solid'} ${el.strokeColor};` : '';
-      return `<div class="slide-el" data-id="${el.id}" style="${baseStyle}${br}${border}overflow:hidden;"><img src="${el.src}" alt="${esc(el.altText || el.name)}" draggable="false" style="width:100%;height:100%;object-fit:${el.objectFit || 'cover'};display:block;pointer-events:none;"></div>`;
+      const masks = {
+        circle: 'clip-path:ellipse(50% 50% at 50% 50%);',
+        roundRect: 'border-radius:22px;',
+        diamond: 'clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);',
+        hexagon: 'clip-path:polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);',
+        triangle: 'clip-path:polygon(50% 0%, 100% 100%, 0% 100%);',
+        star5: 'clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);'
+      };
+      const maskCss = masks[el.imageMask] || '';
+      return `<div class="slide-el" data-id="${el.id}" style="${baseStyle}${br}${border}${maskCss}overflow:hidden;"><img src="${el.src}" alt="${esc(el.altText || el.name)}" draggable="false" style="width:100%;height:100%;object-fit:${el.objectFit || 'cover'};display:block;pointer-events:none;"></div>`;
     }
 
     if (el.type === 'table') {
@@ -4457,6 +5239,58 @@ fit();show(0);
     return String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   }
 
+  // Crisp Fluent-style vector SVG icon helper (zero blurry OS emojis)
+  WP.uiIcon = function (name, col = 'currentColor') {
+    const p = {
+      paste: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/>',
+      newSlide: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11h6"/>',
+      textBox: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M12 9v7"/>',
+      shapes: '<rect x="3" y="4" width="9" height="9" rx="1.5"/><circle cx="15.5" cy="14.5" r="5"/>',
+      tpl: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M13 17h8M17 13v8"/>',
+      csv: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+      smartart: '<rect x="3" y="8" width="5" height="8" rx="1"/><rect x="10" y="8" width="5" height="8" rx="1"/><rect x="17" y="8" width="4" height="8" rx="1"/><path d="M8 12h2M15 12h2"/>',
+      table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
+      image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/>',
+      icons: '<polygon points="12,3 14.9,8.8 21.3,9.7 16.6,14.2 17.7,20.6 12,17.6 6.3,20.6 7.4,14.2 2.7,9.7 9.1,8.8"/>',
+      chart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx="0.5"/><rect x="11" y="6" width="3" height="12" rx="0.5"/><rect x="16" y="9" width="3" height="9" rx="0.5"/>',
+      wordart: '<path d="M4 18L9 6l5 12M6 14h6M16 10l4 8M20 10l-4 8"/>',
+      hf: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 7h10M7 17h10"/>',
+      sym: '<path d="M5 19h5c-2-2-3-5-3-8a5 5 0 0 1 10 0c0 3-1 6-3 8h5"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>',
+      video: '<rect x="2" y="5" width="14" height="14" rx="2"/><polygon points="16,10 22,7 22,17 16,14"/>',
+      audio: '<polygon points="4,9 9,9 14,5 14,19 9,15 4,15"/><path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12"/>',
+      mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+      select: '<polygon points="5,3 5,18 9.5,14 13,20 15.5,18.8 12,13 18,13"/>',
+      pen: '<path d="M16 3l5 5-12 12H4v-5z"/>',
+      highlighter: '<path d="M14 4l6 6-9 9H5v-6zM3 21h18"/>',
+      eraser: '<path d="M7 20h14M5 15l9-9 6 6-8 8H6z"/>',
+      size: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9l-2 3 2 3M17 9l2 3-2 3"/>',
+      bg: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/>',
+      brand: '<path d="M4 7h10l6 5-6 5H4z"/><circle cx="8" cy="12" r="1.2"/>',
+      play: '<polygon points="6,4 20,12 6,20"/>',
+      playCur: '<polygon points="5,5 15,12 5,19"/><rect x="17" y="5" width="2.5" height="14"/>',
+      presenter: '<rect x="2" y="4" width="13" height="10" rx="1.5"/><rect x="17" y="4" width="5" height="6" rx="1"/><path d="M6 19h8M10 14v5"/>',
+      timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/>',
+      hide: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
+      rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',
+      a11y: '<circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6M9 21l3-6 3 6"/>',
+      history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+      comment: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8l-4 4V6a1 1 0 0 1 1-1z"/>',
+      normal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+      outline: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+      sorter: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/>',
+      master: '<path d="M3 9l9-5 9 5H3zM5 10v8M10 10v8M14 10v8M19 10v8M3 19h18"/>',
+      notes: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+      layers: '<polygon points="12,3 21,8 12,13 3,8"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>',
+      fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+      moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+      trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+      applyAll: '<rect x="6" y="6" width="14" height="14" rx="2"/><path d="M4 16V4h12"/>'
+    };
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision">${p[name] || p.shapes}</svg>`;
+  };
+
   WP.TRANSITIONS = [
     { id: 'none', name: 'None', ico: '⊘' },
     { id: 'morph', name: 'Morph', ico: '🪄' },
@@ -4824,10 +5658,10 @@ fit();show(0);
       html = `
         <div class="ribbon-group">
           <div class="ribbon-group-body">
-            <button class="rib-btn rib-btn-lg" data-act="paste" title="Paste (Ctrl+V)"><span class="rib-ico">📋</span><span>Paste</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="paste" title="Paste (Ctrl+V)"><span class="rib-ico">${WP.uiIcon('paste')}</span><span>Paste</span></button>
             <div class="rib-col">
               <button class="rib-btn" data-act="cut" title="Cut (Ctrl+X)">✂ Cut</button>
-              <button class="rib-btn" data-act="copy" title="Copy (Ctrl+C)">📄 Copy</button>
+              <button class="rib-btn" data-act="copy" title="Copy (Ctrl+C)">⧉ Copy</button>
               <button class="rib-btn ${WP.state.formatPainter ? 'active' : ''}" data-act="formatPainter" title="Copy formatting & click target">🖌 Format</button>
             </div>
           </div>
@@ -4835,7 +5669,7 @@ fit();show(0);
         </div>
         <div class="ribbon-group">
           <div class="ribbon-group-body">
-            <button class="rib-btn rib-btn-lg" data-act="newSlideMenu" title="Add New Slide"><span class="rib-ico">➕</span><span>New Slide ▾</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="newSlideMenu" title="Add New Slide (Ctrl+M)"><span class="rib-ico">${WP.uiIcon('newSlide')}</span><span>New Slide ▾</span></button>
             <div class="rib-col">
               <button class="rib-btn" data-act="layoutMenu">⊞ Layout ▾</button>
               <button class="rib-btn" data-act="dupSlide">⧉ Duplicate</button>
@@ -4889,8 +5723,8 @@ fit();show(0);
         </div>
         <div class="ribbon-group">
           <div class="ribbon-group-body">
-            <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">T</span><span>Text Box</span></button>
-            <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">⬟</span><span>Shapes ▾</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">${WP.uiIcon('textBox')}</span><span>Text Box</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">${WP.uiIcon('shapes')}</span><span>Shapes ▾</span></button>
             <div class="rib-col">
               <button class="rib-btn" data-act="arrangeMenu">◰ Arrange ▾</button>
               <div class="rib-row">
@@ -4911,40 +5745,50 @@ fit();show(0);
             </div>
           </div>
           <div class="ribbon-group-label">Editing</div>
+        </div>
+        <div class="ribbon-group">
+          <div class="ribbon-group-body">
+            <button class="rib-btn rib-btn-lg" data-act="uploadPptxTpl" title="Upload PPTX & configure slide image slots"><span class="rib-ico">${WP.uiIcon('tpl')}</span><span>PPTX Template</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="csvToImage" title="Generate Chart/Table/KPI PNG from CSV or TXT"><span class="rib-ico">${WP.uiIcon('csv')}</span><span>CSV→Image</span></button>
+            ${sel0?.type === 'text' ? `<button class="rib-btn rib-btn-lg" data-act="textToSmartArt" title="Convert Text Bullets to SmartArt"><span class="rib-ico">${WP.uiIcon('smartart')}</span><span>To SmartArt</span></button>` : ''}
+          </div>
+          <div class="ribbon-group-label">Automation</div>
         </div>`;
     } else if (tab === 'insert') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="newSlideMenu"><span class="rib-ico">➕</span><span>New Slide</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="newSlideMenu"><span class="rib-ico">${WP.uiIcon('newSlide')}</span><span>New Slide</span></button>
         </div><div class="ribbon-group-label">Slides</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="tableMenu"><span class="rib-ico">⊞</span><span>Table ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="tableMenu"><span class="rib-ico">${WP.uiIcon('table')}</span><span>Table ▾</span></button>
         </div><div class="ribbon-group-label">Tables</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="insertImage"><span class="rib-ico">🖼</span><span>Pictures</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">⬟</span><span>Shapes ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="iconsMenu"><span class="rib-ico">★</span><span>Icons ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertSmartArt"><span class="rib-ico">🔀</span><span>SmartArt</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertChart"><span class="rib-ico">📊</span><span>Chart</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertImage"><span class="rib-ico">${WP.uiIcon('image')}</span><span>Pictures</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">${WP.uiIcon('shapes')}</span><span>Shapes ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="iconsMenu"><span class="rib-ico">${WP.uiIcon('icons')}</span><span>Icons ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertSmartArt"><span class="rib-ico">${WP.uiIcon('smartart')}</span><span>SmartArt</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertChart"><span class="rib-ico">${WP.uiIcon('chart')}</span><span>Chart</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="csvToImage"><span class="rib-ico">${WP.uiIcon('csv')}</span><span>CSV→Image</span></button>
         </div><div class="ribbon-group-label">Illustrations</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">T</span><span>Text Box</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="wordArtMenu"><span class="rib-ico">🅆</span><span>WordArt ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="headerFooterModal"><span class="rib-ico">⌗</span><span>Header/Footer</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="symbolsMenu"><span class="rib-ico">Ω</span><span>Symbol/Eq</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">${WP.uiIcon('textBox')}</span><span>Text Box</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="wordArtMenu"><span class="rib-ico">${WP.uiIcon('wordart')}</span><span>WordArt ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="headerFooterModal"><span class="rib-ico">${WP.uiIcon('hf')}</span><span>Header/Footer</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="symbolsMenu"><span class="rib-ico">${WP.uiIcon('sym')}</span><span>Symbol/Eq</span></button>
         </div><div class="ribbon-group-label">Text & Symbols</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="hyperlinkModal" ${!sel0 ? 'disabled' : ''}><span class="rib-ico">🔗</span><span>Link / Action</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertVideo"><span class="rib-ico">🎬</span><span>Video</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertAudio"><span class="rib-ico">🔊</span><span>Audio</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="hyperlinkModal" ${!sel0 ? 'disabled' : ''}><span class="rib-ico">${WP.uiIcon('link')}</span><span>Link / Action</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertVideo"><span class="rib-ico">${WP.uiIcon('video')}</span><span>Video</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertAudio"><span class="rib-ico">${WP.uiIcon('audio')}</span><span>Audio</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="recordNarration"><span class="rib-ico">${WP.uiIcon('mic')}</span><span>Record Voice</span></button>
         </div><div class="ribbon-group-label">Links & Media</div></div>`;
     } else if (tab === 'draw') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'select' ? 'active' : ''}" data-draw="select"><span class="rib-ico">↖</span><span>Select</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'pen' ? 'active' : ''}" data-draw="pen"><span class="rib-ico">🖊</span><span>Pen</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'highlighter' ? 'active' : ''}" data-draw="highlighter"><span class="rib-ico">🖍</span><span>Highlighter</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'eraser' ? 'active' : ''}" data-draw="eraser"><span class="rib-ico">🩹</span><span>Eraser</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'select' ? 'active' : ''}" data-draw="select"><span class="rib-ico">${WP.uiIcon('select')}</span><span>Select</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'pen' ? 'active' : ''}" data-draw="pen"><span class="rib-ico">${WP.uiIcon('pen')}</span><span>Pen</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'highlighter' ? 'active' : ''}" data-draw="highlighter"><span class="rib-ico">${WP.uiIcon('highlighter')}</span><span>Highlighter</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'eraser' ? 'active' : ''}" data-draw="eraser"><span class="rib-ico">${WP.uiIcon('eraser')}</span><span>Eraser</span></button>
         </div><div class="ribbon-group-label">Drawing Tools</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <label class="rib-btn">Ink Color <input type="color" class="color-picker-native" id="draw-color" value="${WP.state.drawColor}"></label>
@@ -4970,14 +5814,15 @@ fit();show(0);
           </div>
         </div><div class="ribbon-group-label">Variants</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="slideSizeMenu"><span class="rib-ico">📐</span><span>Slide Size ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="openBgPane"><span class="rib-ico">🎨</span><span>Format Bg</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="slideSizeMenu"><span class="rib-ico">${WP.uiIcon('size')}</span><span>Slide Size ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="openBgPane"><span class="rib-ico">${WP.uiIcon('bg')}</span><span>Format Bg</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="brandKitModal"><span class="rib-ico">${WP.uiIcon('brand')}</span><span>Brand Kit</span></button>
         </div><div class="ribbon-group-label">Customize</div></div>`;
     } else if (tab === 'transitions') {
       const tr = slide.transition || { type: 'none', duration: 0.6, advanceOnClick: true, advanceAfterSec: 0 };
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="previewTransition"><span class="rib-ico">▶</span><span>Preview</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="previewTransition"><span class="rib-ico">${WP.uiIcon('play')}</span><span>Preview</span></button>
         </div><div class="ribbon-group-label">Preview</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-gallery" style="max-width:520px">${WP.TRANSITIONS.map(t =>
@@ -5000,12 +5845,12 @@ fit();show(0);
             <label class="rib-row"><input type="checkbox" id="tr-click" ${tr.advanceOnClick !== false ? 'checked' : ''}> On Mouse Click</label>
             <label class="rib-row">After <input class="rib-input" id="tr-after" type="number" step="0.5" min="0" max="60" value="${tr.advanceAfterSec || 0}" style="width:48px">s</label>
           </div>
-          <button class="rib-btn rib-btn-lg" data-act="applyTransAll" style="margin-left:6px"><span class="rib-ico">📑</span><span>Apply To All</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="applyTransAll" style="margin-left:6px"><span class="rib-ico">${WP.uiIcon('applyAll')}</span><span>Apply To All</span></button>
         </div><div class="ribbon-group-label">Timing</div></div>`;
     } else if (tab === 'animations') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="previewAnims"><span class="rib-ico">▶</span><span>Preview</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="previewAnims"><span class="rib-ico">${WP.uiIcon('play')}</span><span>Preview</span></button>
         </div><div class="ribbon-group-label">Preview</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-gallery" style="max-width:560px">${WP.ANIMATIONS.map(a => {
@@ -5017,20 +5862,20 @@ fit();show(0);
           </div>
         </div><div class="ribbon-group-label">Add Animation (Select object first)</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'animation' ? 'active' : ''}" data-act="toggleAnimPane"><span class="rib-ico">⏱</span><span>Animation Pane</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="clearSlideAnims"><span class="rib-ico">🗑</span><span>Clear Anims</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'animation' ? 'active' : ''}" data-act="toggleAnimPane"><span class="rib-ico">${WP.uiIcon('timer')}</span><span>Animation Pane</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="clearSlideAnims"><span class="rib-ico">${WP.uiIcon('trash')}</span><span>Clear Anims</span></button>
         </div><div class="ribbon-group-label">Advanced Animation</div></div>`;
     } else if (tab === 'slideshow') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="playFromStart"><span class="rib-ico">▶</span><span>From Beginning</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="playFromCurrent"><span class="rib-ico">⏯</span><span>From Current</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="playPresenter"><span class="rib-ico">🖥</span><span>Presenter View</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="playFromStart"><span class="rib-ico">${WP.uiIcon('play')}</span><span>From Beginning</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="playFromCurrent"><span class="rib-ico">${WP.uiIcon('playCur')}</span><span>From Current</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="playPresenter"><span class="rib-ico">${WP.uiIcon('presenter')}</span><span>Presenter View</span></button>
         </div><div class="ribbon-group-label">Start Slide Show</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="rehearseTimings"><span class="rib-ico">⏱</span><span>Rehearse Timings</span></button>
-          <button class="rib-btn rib-btn-lg ${slide.hidden ? 'active' : ''}" data-act="toggleHideSlide"><span class="rib-ico">🚫</span><span>Hide Slide</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="recordVideo"><span class="rib-ico">🎥</span><span>Record Video</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="rehearseTimings"><span class="rib-ico">${WP.uiIcon('timer')}</span><span>Rehearse Timings</span></button>
+          <button class="rib-btn rib-btn-lg ${slide.hidden ? 'active' : ''}" data-act="toggleHideSlide"><span class="rib-ico">${WP.uiIcon('hide')}</span><span>Hide Slide</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="recordVideo"><span class="rib-ico">${WP.uiIcon('rec')}</span><span>Record Video</span></button>
         </div><div class="ribbon-group-label">Set Up</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-col">
@@ -5041,20 +5886,21 @@ fit();show(0);
     } else if (tab === 'review') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="runA11y"><span class="rib-ico">♿</span><span>Accessibility</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="deckStats"><span class="rib-ico">📊</span><span>Deck Stats</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="runA11y"><span class="rib-ico">${WP.uiIcon('a11y')}</span><span>Accessibility</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="deckStats"><span class="rib-ico">${WP.uiIcon('chart')}</span><span>Deck Stats</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="versionHistoryModal"><span class="rib-ico">${WP.uiIcon('history')}</span><span>History</span></button>
         </div><div class="ribbon-group-label">Proofing & Check</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'comments' ? 'active' : ''}" data-act="toggleCommentsPane"><span class="rib-ico">💬</span><span>Show Comments</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="addCommentQuick"><span class="rib-ico">➕</span><span>New Comment</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'comments' ? 'active' : ''}" data-act="toggleCommentsPane"><span class="rib-ico">${WP.uiIcon('comment')}</span><span>Show Comments</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="addCommentQuick"><span class="rib-ico">${WP.uiIcon('newSlide')}</span><span>New Comment</span></button>
         </div><div class="ribbon-group-label">Comments</div></div>`;
     } else if (tab === 'view') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'normal' ? 'active' : ''}" data-view="normal"><span class="rib-ico">◧</span><span>Normal</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'outline' ? 'active' : ''}" data-view="outline"><span class="rib-ico">☰</span><span>Outline</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'sorter' ? 'active' : ''}" data-view="sorter"><span class="rib-ico">⊞</span><span>Slide Sorter</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'master' ? 'active' : ''}" data-view="master"><span class="rib-ico">🏛</span><span>Slide Master</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'normal' ? 'active' : ''}" data-view="normal"><span class="rib-ico">${WP.uiIcon('normal')}</span><span>Normal</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'outline' ? 'active' : ''}" data-view="outline"><span class="rib-ico">${WP.uiIcon('outline')}</span><span>Outline</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'sorter' ? 'active' : ''}" data-view="sorter"><span class="rib-ico">${WP.uiIcon('sorter')}</span><span>Slide Sorter</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'master' ? 'active' : ''}" data-view="master"><span class="rib-ico">${WP.uiIcon('master')}</span><span>Slide Master</span></button>
         </div><div class="ribbon-group-label">Presentation Views</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-col">
@@ -5062,12 +5908,12 @@ fit();show(0);
             <label class="rib-row"><input type="checkbox" id="vw-grid" ${WP.state.showGrid ? 'checked' : ''}> Gridlines</label>
             <label class="rib-row"><input type="checkbox" id="vw-guides" ${WP.state.smartGuides ? 'checked' : ''}> Smart Guides</label>
           </div>
-          <button class="rib-btn rib-btn-lg ${WP.state.showNotes ? 'active' : ''}" data-act="toggleNotes"><span class="rib-ico">📝</span><span>Notes</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'selection' ? 'active' : ''}" data-act="toggleSelectionPane"><span class="rib-ico">📚</span><span>Selection Pane</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.showNotes ? 'active' : ''}" data-act="toggleNotes"><span class="rib-ico">${WP.uiIcon('notes')}</span><span>Notes</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'selection' ? 'active' : ''}" data-act="toggleSelectionPane"><span class="rib-ico">${WP.uiIcon('layers')}</span><span>Selection Pane</span></button>
         </div><div class="ribbon-group-label">Show</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="zoomFit"><span class="rib-ico">⛶</span><span>Fit Window</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="toggleDarkMode"><span class="rib-ico">${WP.state.darkMode ? '☀' : '🌙'}</span><span>${WP.state.darkMode ? 'Light UI' : 'Dark UI'}</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="zoomFit"><span class="rib-ico">${WP.uiIcon('fit')}</span><span>Fit Window</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="toggleDarkMode"><span class="rib-ico">${WP.uiIcon(WP.state.darkMode ? 'sun' : 'moon')}</span><span>${WP.state.darkMode ? 'Light UI' : 'Dark UI'}</span></button>
         </div><div class="ribbon-group-label">Zoom & Color</div></div>`;
     } else if (tab === 'shapeformat' && sel0) {
       html = `
@@ -5084,8 +5930,12 @@ fit();show(0);
         <div class="ribbon-group"><div class="ribbon-group-body">
           <button class="rib-btn ${sel0.shadow?.enabled ? 'active' : ''}" data-act="toggleShadow">Drop Shadow</button>
           <button class="rib-btn ${sel0.glow?.enabled ? 'active' : ''}" data-act="toggleGlow">Glow</button>
+          <button class="rib-btn" data-act="eyedropperFill" title="Sample screen color (Eyedropper)">💉 Eyedropper</button>
+          ${hasImg ? `<label class="rib-btn">Mask <select class="rib-select" id="img-mask-sel">
+            ${['none','roundRect','circle','diamond','hexagon','star5','triangle'].map(m => `<option value="${m}" ${sel0.imageMask === m ? 'selected' : ''}>${m}</option>`).join('')}
+          </select></label>` : ''}
           <button class="rib-btn" data-act="openFormatPane">⚙ Full Format Pane</button>
-        </div><div class="ribbon-group-label">Effects</div></div>
+        </div><div class="ribbon-group-label">Effects & Crop</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <button class="rib-btn" data-arr="front">Bring Front</button>
           <button class="rib-btn" data-arr="back">Send Back</button>
@@ -5185,7 +6035,16 @@ fit();show(0);
           <div class="prop-field"><label>Soft Edge / Blur (px)</label><input type="number" min="0" max="20" data-prop="blur" value="${el.blur || 0}"></div>
         </div>
         ${el.type === 'image' ? `<div class="prop-section">
-          <div class="prop-title">Picture Corrections</div>
+          <div class="prop-title">Picture Crop &amp; Corrections</div>
+          <div class="prop-field"><label>Crop to Shape Mask</label><select data-prop="imageMask">
+            <option value="none" ${el.imageMask === 'none' ? 'selected' : ''}>Rectangle (None)</option>
+            <option value="roundRect" ${el.imageMask === 'roundRect' ? 'selected' : ''}>Rounded Rectangle</option>
+            <option value="circle" ${el.imageMask === 'circle' ? 'selected' : ''}>Circle / Oval</option>
+            <option value="diamond" ${el.imageMask === 'diamond' ? 'selected' : ''}>Diamond</option>
+            <option value="hexagon" ${el.imageMask === 'hexagon' ? 'selected' : ''}>Hexagon</option>
+            <option value="star5" ${el.imageMask === 'star5' ? 'selected' : ''}>5-Point Star</option>
+            <option value="triangle" ${el.imageMask === 'triangle' ? 'selected' : ''}>Triangle</option>
+          </select></div>
           <div class="prop-field"><label>Fit</label><select data-prop="objectFit"><option value="cover" ${el.objectFit === 'cover' ? 'selected' : ''}>Fill / Cover</option><option value="contain" ${el.objectFit === 'contain' ? 'selected' : ''}>Contain</option></select></div>
           <div class="prop-field"><label>Brightness (${el.brightness || 100}%)</label><input type="range" min="30" max="200" data-prop="brightness" value="${el.brightness || 100}"></div>
           <div class="prop-field"><label>Contrast (${el.contrast || 100}%)</label><input type="range" min="30" max="200" data-prop="contrast" value="${el.contrast || 100}"></div>
@@ -5320,21 +6179,42 @@ fit();show(0);
   };
 
   // --- Backstage (File Tab) ---
-  WP.openBackstage = function () {
+  WP.openBackstage = async function () {
     const ov = document.getElementById('backstage-overlay');
     if (!ov) return;
     ov.classList.remove('hidden');
     const deck = WP.state.deck;
     const recents = WP.getRecents();
+    const customTpls = await WP.getCustomTemplates();
     const content = document.getElementById('backstage-content');
     const totalWords = deck.slides.reduce((acc, s) => acc + s.elements.map(e => (e.html || '').replace(/<[^>]+>/g, '')).join(' ').split(/\s+/).filter(Boolean).length, 0);
 
     content.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
-        <h2 style="margin:0">File & Templates</h2>
+        <h2 style="margin:0">File, Automated Templates &amp; Exports <span style="font-size:12px;font-weight:500;color:var(--fg-muted)">v${WP.VERSION || '1.1.0'}</span></h2>
         <button class="btn-secondary" id="bs-close">← Back to Editor</button>
       </div>
-      <h3>New from Template</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h3 style="margin:8px 0">Your Automated PPTX Templates (Slide Image Slots)</h3>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary" id="bs-upload-tpl">🧩 Upload PPTX as Template</button>
+          <button class="btn-secondary" id="bs-csv-img">📈 CSV / TXT → Image Tool</button>
+        </div>
+      </div>
+      <div class="template-grid" style="margin-bottom:22px">
+        ${customTpls.length ? customTpls.map(ct => `
+          <div class="template-card">
+            <div class="template-preview" style="background:var(--bg-surface);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;border-bottom:3px solid var(--ppt-accent)">
+              <div style="font-weight:700;font-size:13px;text-align:center">${esc(ct.name)}</div>
+              <div style="font-size:11px;color:var(--fg-muted);margin-top:4px">${ct.slidesCount} slides • ${(ct.imageSlots || []).length} image slot(s)</div>
+            </div>
+            <div class="template-info" style="display:flex;gap:6px;justify-content:space-between">
+              <button class="btn-primary" data-run-ctpl="${ct.id}" style="flex:1;padding:4px 8px;font-size:11px">▶ Run &amp; Order Images</button>
+              <button class="btn-secondary" data-del-ctpl="${ct.id}" style="padding:4px 8px;font-size:11px" title="Delete Template">🗑</button>
+            </div>
+          </div>`).join('') : '<div style="color:var(--fg-muted);padding:12px;border:1px dashed var(--border-color);border-radius:8px;grid-column:1/-1">No custom PPTX templates saved yet. Click <b>"Upload PPTX as Template"</b> to upload any PowerPoint deck and pick which slide images to automate.</div>'}
+      </div>
+      <h3>Built-in Starter Templates</h3>
       <div class="template-grid">
         ${WP.TEMPLATES.map(tpl => {
           const th = WP.getThemeById(tpl.themeId, 0);
@@ -5344,18 +6224,19 @@ fit();show(0);
           </div>`;
         }).join('')}
       </div>
-      <h3 style="margin-top:24px">Open & Import</h3>
+      <h3 style="margin-top:24px">Open &amp; Import</h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn-primary" id="bs-open-pptx">📂 Open PowerPoint (.pptx) or Project (.webpoint.json)</button>
+        <button class="btn-primary" id="bs-open-pptx">📂 Open PowerPoint (.pptx) or Project (.webpoint)</button>
       </div>
-      <h3 style="margin-top:24px">Save & Export (100% Offline)</h3>
+      <h3 style="margin-top:24px">Save &amp; Export (100% Offline)</h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn-primary" id="bs-save-pptx">📊 Export Real PowerPoint (.pptx)</button>
         <button class="btn-secondary" id="bs-save-json">💾 Save Project (.webpoint.json)</button>
         <button class="btn-secondary" id="bs-save-html">🌐 Export Standalone Playable (.html)</button>
         <button class="btn-secondary" id="bs-save-png">🖼 Export Current Slide (.png)</button>
         <button class="btn-secondary" id="bs-save-svg">✒ Export Current Slide (.svg)</button>
-        <button class="btn-secondary" id="bs-print-pdf">🖨 Print / Save as PDF</button>
+        <button class="btn-secondary" id="bs-print-pdf">🖨 Print Slides / PDF</button>
+        <button class="btn-secondary" id="bs-print-handouts">🗒 Print Handouts (4/Page + Notes)</button>
       </div>
       <h3 style="margin-top:24px">Presentation Info</h3>
       <div class="prop-section" style="max-width:440px">
@@ -6511,6 +7392,163 @@ fit();show(0);
         break;
       case 'headerFooterModal': openHeaderFooterModal(); break;
       case 'hyperlinkModal': openHyperlinkModal(); break;
+      case 'uploadPptxTpl': WP.openUploadTemplateWizard(); break;
+      case 'csvToImage': WP.openCsvToImageModal(); break;
+      case 'textToSmartArt': {
+        if (!sel0 || sel0.type !== 'text') break;
+        const theme = WP.getThemeById(deck.master.themeId, deck.master.variantIdx);
+        const lines = (sel0.html || '').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+        const items = (lines.length ? lines : ['Step 1', 'Step 2', 'Step 3']).slice(0, 6).map((l, i) => ({
+          title: l.slice(0, 26), desc: l.length > 26 ? l.slice(26, 54) : '', color: theme.palette[i % theme.palette.length]
+        }));
+        sel0.type = 'smartart';
+        sel0.diagramType = 'process';
+        sel0.name = 'SmartArt';
+        sel0.items = items;
+        sel0.w = Math.max(480, sel0.w);
+        sel0.h = Math.max(220, sel0.h);
+        WP.state.rightPane = 'smartart';
+        WP.pushHistory('Convert to SmartArt');
+        WP.renderAll();
+        break;
+      }
+      case 'eyedropperFill': {
+        if (typeof window.EyeDropper === 'undefined') {
+          WP.toast('Use the color picker in Format Pane (EyeDropper API unavailable)');
+          break;
+        }
+        new window.EyeDropper().open().then(res => {
+          if (sel0) {
+            if (sel0.fillType === 'none' && sel0.type === 'shape') sel0.fillType = 'solid';
+            if (sel0.type === 'text') sel0.color = res.sRGBHex;
+            else sel0.fillColor = res.sRGBHex;
+            WP.pushHistory('Eyedropper Color');
+            WP.renderAll();
+          }
+        }).catch(() => {});
+        break;
+      }
+      case 'recordNarration': {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          WP.toast('Microphone access not available in this context');
+          break;
+        }
+        WP.openModal('Record Slide Voiceover Narration', `
+          <div style="text-align:center;padding:16px">
+            <p>Record audio narration directly onto <b>Slide ${WP.state.activeSlideIndex + 1}</b>.</p>
+            <div id="nar-status" style="font-weight:700;margin:12px 0">Ready to record</div>
+            <button class="btn-primary" id="nar-start">🎙 Start Recording</button>
+            <button class="btn-secondary" id="nar-stop" disabled>⏹ Stop &amp; Insert Audio</button>
+          </div>`);
+        let rec = null, stream = null;
+        const chunks = [];
+        document.getElementById('nar-start').onclick = async () => {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            rec = new MediaRecorder(stream);
+            rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+            rec.onstop = () => {
+              stream.getTracks().forEach(t => t.stop());
+              const blob = new Blob(chunks, { type: 'audio/webm' });
+              const fr = new FileReader();
+              fr.onload = () => {
+                WP.closeModal();
+                WP.insertElement({ type: 'media', mediaType: 'audio', name: 'Slide Narration', src: fr.result, x: 40, y: deck.master.height - 90, w: 320, h: 60, html: '' });
+              };
+              fr.readAsDataURL(blob);
+            };
+            rec.start();
+            document.getElementById('nar-status').textContent = '🔴 Recording...';
+            document.getElementById('nar-start').disabled = true;
+            document.getElementById('nar-stop').disabled = false;
+          } catch (err) {
+            document.getElementById('nar-status').textContent = 'Mic error: ' + err.message;
+          }
+        };
+        document.getElementById('nar-stop').onclick = () => { if (rec && rec.state === 'recording') rec.stop(); };
+        break;
+      }
+      case 'brandKitModal': {
+        const kit = WP.getBrandKit();
+        WP.openModal('Brand Kit (Canva / Pitch Style)', `
+          <div class="prop-section">
+            <div class="prop-grid-2">
+              <div class="prop-field"><label>Brand Name</label><input type="text" id="bk-name" value="${esc(kit.name)}"></div>
+              <div class="prop-field"><label>Primary Accent</label><input type="color" id="bk-prim" value="${kit.primary}"></div>
+              <div class="prop-field"><label>Secondary Dark</label><input type="color" id="bk-sec" value="${kit.secondary}"></div>
+              <div class="prop-field"><label>Highlight Accent</label><input type="color" id="bk-acc" value="${kit.accent}"></div>
+              <div class="prop-field"><label>Slide Background</label><input type="color" id="bk-surf" value="${kit.surface}"></div>
+              <div class="prop-field"><label>Brand Font</label><select id="bk-font">${WP.FONT_FAMILIES.map(f => `<option value="${esc(f)}" ${f === kit.fontTitle ? 'selected' : ''}>${esc(f.split(',')[0])}</option>`).join('')}</select></div>
+            </div>
+          </div>`, `
+          <button class="btn-primary" id="bk-apply-deck">✨ Save &amp; Apply Brand Kit to Deck</button>
+          <button class="btn-secondary" id="modal-close-btn">Close</button>`);
+        document.getElementById('bk-apply-deck').onclick = () => {
+          const nk = {
+            name: document.getElementById('bk-name').value.trim() || 'Brand',
+            primary: document.getElementById('bk-prim').value,
+            secondary: document.getElementById('bk-sec').value,
+            accent: document.getElementById('bk-acc').value,
+            surface: document.getElementById('bk-surf').value,
+            fontTitle: document.getElementById('bk-font').value,
+            fontBody: document.getElementById('bk-font').value
+          };
+          WP.saveBrandKit(nk);
+          deck.master.titleFont = nk.fontTitle;
+          deck.master.bodyFont = nk.fontBody;
+          deck.slides.forEach(s => {
+            s.background = { type: 'solid', color: nk.surface, gradStart: nk.surface, gradEnd: nk.surface, gradAngle: 135, pattern: 'dots', image: '' };
+            s.elements.forEach(el => {
+              if (el.type === 'text') {
+                el.fontFamily = nk.fontTitle;
+                el.color = el.name?.toLowerCase().includes('title') ? nk.primary : nk.secondary;
+              } else if (el.type === 'shape' && el.fillType === 'solid') {
+                el.fillColor = nk.primary;
+              }
+            });
+          });
+          WP.pushHistory('Apply Brand Kit'); WP.closeModal(); WP.renderAll();
+          WP.toast('Applied Brand Kit "' + nk.name + '" across all slides!');
+        };
+        break;
+      }
+      case 'versionHistoryModal': {
+        const renderHistory = async () => {
+          const snaps = await WP.getSnapshots();
+          WP.openModal('Version History Checkpoints', `
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <input type="text" id="vh-name" class="rib-input" style="flex:1;height:30px" placeholder="Checkpoint name (e.g. Before client edits)">
+              <button class="btn-primary" id="vh-save">💾 Save Checkpoint</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto">
+              ${snaps.length ? snaps.map(sn => `
+                <div class="prop-row" style="padding:8px 10px;border:1px solid var(--border-color);border-radius:6px">
+                  <div><b>${esc(sn.name)}</b><div style="font-size:11px;color:var(--fg-muted)">${sn.slidesCount} slides • ${new Date(sn.createdAt).toLocaleString()}</div></div>
+                  <button class="btn-secondary" data-vh-restore="${sn.id}">Restore</button>
+                </div>`).join('') : '<div style="color:var(--fg-muted)">No checkpoints saved yet.</div>'}
+            </div>`);
+          document.getElementById('vh-save').onclick = async () => {
+            await WP.saveSnapshot(document.getElementById('vh-name').value.trim());
+            renderHistory();
+            WP.toast('Saved version checkpoint');
+          };
+          document.getElementById('modal-body').onclick = async (ev) => {
+            const b = ev.target.closest('[data-vh-restore]');
+            if (b) {
+              const all = await WP.getSnapshots();
+              const found = all.find(x => x.id === b.dataset.vhRestore);
+              if (found) {
+                WP.state.deck = WP.deepClone(found.deck);
+                WP.state.activeSlideIndex = 0; WP.state.selectedIds = [];
+                WP.pushHistory('Restore Snapshot'); WP.closeModal(); WP.renderAll();
+                WP.toast('Restored "' + found.name + '"');
+              }
+            }
+          };
+        };
+        renderHistory();
+        break;
+      }
     }
   }
 
@@ -6635,6 +7673,7 @@ fit();show(0);
       else if (t.id === 'rib-shape-stroke') { sel.forEach(x => { if (!x.strokeWidth) x.strokeWidth = 2; x.strokeColor = t.value; }); WP.pushHistory('Outline'); WP.renderAll(); }
       else if (t.id === 'sf-filltype') { sel.forEach(x => { x.fillType = t.value; }); WP.pushHistory('Fill Type'); WP.renderAll(); }
       else if (t.id === 'sf-strokew') { sel.forEach(x => { x.strokeWidth = parseInt(t.value, 10) || 0; }); WP.pushHistory('Stroke Width'); WP.renderAll(); }
+      else if (t.id === 'img-mask-sel') { sel.forEach(x => { x.imageMask = t.value; }); WP.pushHistory('Image Mask'); WP.renderAll(); }
       else if (t.id === 'draw-color') { WP.state.drawColor = t.value; }
       else if (t.id === 'draw-width') { WP.state.drawWidth = parseInt(t.value, 10) || 4; WP.renderRibbon(); }
       else if (t.id === 'tr-dir') { slide.transition.direction = t.value; WP.pushHistory('Trans Dir'); }
@@ -6829,6 +7868,15 @@ fit();show(0);
     bs.addEventListener('click', (e) => {
       const t = e.target;
       if (t.id === 'bs-close') { bs.classList.add('hidden'); return; }
+      if (t.id === 'bs-upload-tpl') { bs.classList.add('hidden'); WP.openUploadTemplateWizard(); return; }
+      if (t.id === 'bs-csv-img') { bs.classList.add('hidden'); WP.openCsvToImageModal(); return; }
+      const runCtpl = t.closest('[data-run-ctpl]');
+      if (runCtpl) { bs.classList.add('hidden'); WP.openRunTemplateDialog(runCtpl.dataset.runCtpl); return; }
+      const delCtpl = t.closest('[data-del-ctpl]');
+      if (delCtpl) {
+        WP.deleteCustomTemplate(delCtpl.dataset.delCtpl).then(() => WP.openBackstage());
+        return;
+      }
       const tplCard = t.closest('[data-tpl]');
       if (tplCard) {
         const tpl = WP.TEMPLATES.find(x => x.id === tplCard.dataset.tpl);
@@ -6866,7 +7914,8 @@ fit();show(0);
       else if (t.id === 'bs-save-html') { WP.exportStandaloneHTML(WP.state.deck); }
       else if (t.id === 'bs-save-png') { WP.exportSlidePNG(WP.getActiveSlide(), WP.state.deck, false); }
       else if (t.id === 'bs-save-svg') { WP.exportSlidePNG(WP.getActiveSlide(), WP.state.deck, true); }
-      else if (t.id === 'bs-print-pdf') { bs.classList.add('hidden'); WP.printDeck(WP.state.deck); }
+      else if (t.id === 'bs-print-pdf') { bs.classList.add('hidden'); WP.printDeck(WP.state.deck, 1); }
+      else if (t.id === 'bs-print-handouts') { bs.classList.add('hidden'); WP.printDeck(WP.state.deck, 4); }
       else if (t.closest('[data-recent]')) {
         const rid = t.closest('[data-recent]').dataset.recent;
         const rec = WP.getRecents().find(r => r.id === rid);

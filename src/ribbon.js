@@ -7,6 +7,58 @@
     return String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   }
 
+  // Crisp Fluent-style vector SVG icon helper (zero blurry OS emojis)
+  WP.uiIcon = function (name, col = 'currentColor') {
+    const p = {
+      paste: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/>',
+      newSlide: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M12 8v6M9 11h6"/>',
+      textBox: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M12 9v7"/>',
+      shapes: '<rect x="3" y="4" width="9" height="9" rx="1.5"/><circle cx="15.5" cy="14.5" r="5"/>',
+      tpl: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M13 17h8M17 13v8"/>',
+      csv: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+      smartart: '<rect x="3" y="8" width="5" height="8" rx="1"/><rect x="10" y="8" width="5" height="8" rx="1"/><rect x="17" y="8" width="4" height="8" rx="1"/><path d="M8 12h2M15 12h2"/>',
+      table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
+      image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/>',
+      icons: '<polygon points="12,3 14.9,8.8 21.3,9.7 16.6,14.2 17.7,20.6 12,17.6 6.3,20.6 7.4,14.2 2.7,9.7 9.1,8.8"/>',
+      chart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx="0.5"/><rect x="11" y="6" width="3" height="12" rx="0.5"/><rect x="16" y="9" width="3" height="9" rx="0.5"/>',
+      wordart: '<path d="M4 18L9 6l5 12M6 14h6M16 10l4 8M20 10l-4 8"/>',
+      hf: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 7h10M7 17h10"/>',
+      sym: '<path d="M5 19h5c-2-2-3-5-3-8a5 5 0 0 1 10 0c0 3-1 6-3 8h5"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>',
+      video: '<rect x="2" y="5" width="14" height="14" rx="2"/><polygon points="16,10 22,7 22,17 16,14"/>',
+      audio: '<polygon points="4,9 9,9 14,5 14,19 9,15 4,15"/><path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12"/>',
+      mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+      select: '<polygon points="5,3 5,18 9.5,14 13,20 15.5,18.8 12,13 18,13"/>',
+      pen: '<path d="M16 3l5 5-12 12H4v-5z"/>',
+      highlighter: '<path d="M14 4l6 6-9 9H5v-6zM3 21h18"/>',
+      eraser: '<path d="M7 20h14M5 15l9-9 6 6-8 8H6z"/>',
+      size: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9l-2 3 2 3M17 9l2 3-2 3"/>',
+      bg: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/>',
+      brand: '<path d="M4 7h10l6 5-6 5H4z"/><circle cx="8" cy="12" r="1.2"/>',
+      play: '<polygon points="6,4 20,12 6,20"/>',
+      playCur: '<polygon points="5,5 15,12 5,19"/><rect x="17" y="5" width="2.5" height="14"/>',
+      presenter: '<rect x="2" y="4" width="13" height="10" rx="1.5"/><rect x="17" y="4" width="5" height="6" rx="1"/><path d="M6 19h8M10 14v5"/>',
+      timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/>',
+      hide: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
+      rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',
+      a11y: '<circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6M9 21l3-6 3 6"/>',
+      history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+      comment: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8l-4 4V6a1 1 0 0 1 1-1z"/>',
+      normal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+      outline: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+      sorter: '<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/>',
+      master: '<path d="M3 9l9-5 9 5H3zM5 10v8M10 10v8M14 10v8M19 10v8M3 19h18"/>',
+      notes: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+      layers: '<polygon points="12,3 21,8 12,13 3,8"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>',
+      fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+      moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+      trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+      applyAll: '<rect x="6" y="6" width="14" height="14" rx="2"/><path d="M4 16V4h12"/>'
+    };
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision">${p[name] || p.shapes}</svg>`;
+  };
+
   WP.TRANSITIONS = [
     { id: 'none', name: 'None', ico: '⊘' },
     { id: 'morph', name: 'Morph', ico: '🪄' },
@@ -374,10 +426,10 @@
       html = `
         <div class="ribbon-group">
           <div class="ribbon-group-body">
-            <button class="rib-btn rib-btn-lg" data-act="paste" title="Paste (Ctrl+V)"><span class="rib-ico">📋</span><span>Paste</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="paste" title="Paste (Ctrl+V)"><span class="rib-ico">${WP.uiIcon('paste')}</span><span>Paste</span></button>
             <div class="rib-col">
               <button class="rib-btn" data-act="cut" title="Cut (Ctrl+X)">✂ Cut</button>
-              <button class="rib-btn" data-act="copy" title="Copy (Ctrl+C)">📄 Copy</button>
+              <button class="rib-btn" data-act="copy" title="Copy (Ctrl+C)">⧉ Copy</button>
               <button class="rib-btn ${WP.state.formatPainter ? 'active' : ''}" data-act="formatPainter" title="Copy formatting & click target">🖌 Format</button>
             </div>
           </div>
@@ -385,7 +437,7 @@
         </div>
         <div class="ribbon-group">
           <div class="ribbon-group-body">
-            <button class="rib-btn rib-btn-lg" data-act="newSlideMenu" title="Add New Slide"><span class="rib-ico">➕</span><span>New Slide ▾</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="newSlideMenu" title="Add New Slide (Ctrl+M)"><span class="rib-ico">${WP.uiIcon('newSlide')}</span><span>New Slide ▾</span></button>
             <div class="rib-col">
               <button class="rib-btn" data-act="layoutMenu">⊞ Layout ▾</button>
               <button class="rib-btn" data-act="dupSlide">⧉ Duplicate</button>
@@ -439,8 +491,8 @@
         </div>
         <div class="ribbon-group">
           <div class="ribbon-group-body">
-            <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">T</span><span>Text Box</span></button>
-            <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">⬟</span><span>Shapes ▾</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">${WP.uiIcon('textBox')}</span><span>Text Box</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">${WP.uiIcon('shapes')}</span><span>Shapes ▾</span></button>
             <div class="rib-col">
               <button class="rib-btn" data-act="arrangeMenu">◰ Arrange ▾</button>
               <div class="rib-row">
@@ -461,40 +513,50 @@
             </div>
           </div>
           <div class="ribbon-group-label">Editing</div>
+        </div>
+        <div class="ribbon-group">
+          <div class="ribbon-group-body">
+            <button class="rib-btn rib-btn-lg" data-act="uploadPptxTpl" title="Upload PPTX & configure slide image slots"><span class="rib-ico">${WP.uiIcon('tpl')}</span><span>PPTX Template</span></button>
+            <button class="rib-btn rib-btn-lg" data-act="csvToImage" title="Generate Chart/Table/KPI PNG from CSV or TXT"><span class="rib-ico">${WP.uiIcon('csv')}</span><span>CSV→Image</span></button>
+            ${sel0?.type === 'text' ? `<button class="rib-btn rib-btn-lg" data-act="textToSmartArt" title="Convert Text Bullets to SmartArt"><span class="rib-ico">${WP.uiIcon('smartart')}</span><span>To SmartArt</span></button>` : ''}
+          </div>
+          <div class="ribbon-group-label">Automation</div>
         </div>`;
     } else if (tab === 'insert') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="newSlideMenu"><span class="rib-ico">➕</span><span>New Slide</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="newSlideMenu"><span class="rib-ico">${WP.uiIcon('newSlide')}</span><span>New Slide</span></button>
         </div><div class="ribbon-group-label">Slides</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="tableMenu"><span class="rib-ico">⊞</span><span>Table ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="tableMenu"><span class="rib-ico">${WP.uiIcon('table')}</span><span>Table ▾</span></button>
         </div><div class="ribbon-group-label">Tables</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="insertImage"><span class="rib-ico">🖼</span><span>Pictures</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">⬟</span><span>Shapes ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="iconsMenu"><span class="rib-ico">★</span><span>Icons ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertSmartArt"><span class="rib-ico">🔀</span><span>SmartArt</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertChart"><span class="rib-ico">📊</span><span>Chart</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertImage"><span class="rib-ico">${WP.uiIcon('image')}</span><span>Pictures</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="shapesMenu"><span class="rib-ico">${WP.uiIcon('shapes')}</span><span>Shapes ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="iconsMenu"><span class="rib-ico">${WP.uiIcon('icons')}</span><span>Icons ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertSmartArt"><span class="rib-ico">${WP.uiIcon('smartart')}</span><span>SmartArt</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertChart"><span class="rib-ico">${WP.uiIcon('chart')}</span><span>Chart</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="csvToImage"><span class="rib-ico">${WP.uiIcon('csv')}</span><span>CSV→Image</span></button>
         </div><div class="ribbon-group-label">Illustrations</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">T</span><span>Text Box</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="wordArtMenu"><span class="rib-ico">🅆</span><span>WordArt ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="headerFooterModal"><span class="rib-ico">⌗</span><span>Header/Footer</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="symbolsMenu"><span class="rib-ico">Ω</span><span>Symbol/Eq</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertText"><span class="rib-ico">${WP.uiIcon('textBox')}</span><span>Text Box</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="wordArtMenu"><span class="rib-ico">${WP.uiIcon('wordart')}</span><span>WordArt ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="headerFooterModal"><span class="rib-ico">${WP.uiIcon('hf')}</span><span>Header/Footer</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="symbolsMenu"><span class="rib-ico">${WP.uiIcon('sym')}</span><span>Symbol/Eq</span></button>
         </div><div class="ribbon-group-label">Text & Symbols</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="hyperlinkModal" ${!sel0 ? 'disabled' : ''}><span class="rib-ico">🔗</span><span>Link / Action</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertVideo"><span class="rib-ico">🎬</span><span>Video</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="insertAudio"><span class="rib-ico">🔊</span><span>Audio</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="hyperlinkModal" ${!sel0 ? 'disabled' : ''}><span class="rib-ico">${WP.uiIcon('link')}</span><span>Link / Action</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertVideo"><span class="rib-ico">${WP.uiIcon('video')}</span><span>Video</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="insertAudio"><span class="rib-ico">${WP.uiIcon('audio')}</span><span>Audio</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="recordNarration"><span class="rib-ico">${WP.uiIcon('mic')}</span><span>Record Voice</span></button>
         </div><div class="ribbon-group-label">Links & Media</div></div>`;
     } else if (tab === 'draw') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'select' ? 'active' : ''}" data-draw="select"><span class="rib-ico">↖</span><span>Select</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'pen' ? 'active' : ''}" data-draw="pen"><span class="rib-ico">🖊</span><span>Pen</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'highlighter' ? 'active' : ''}" data-draw="highlighter"><span class="rib-ico">🖍</span><span>Highlighter</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'eraser' ? 'active' : ''}" data-draw="eraser"><span class="rib-ico">🩹</span><span>Eraser</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'select' ? 'active' : ''}" data-draw="select"><span class="rib-ico">${WP.uiIcon('select')}</span><span>Select</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'pen' ? 'active' : ''}" data-draw="pen"><span class="rib-ico">${WP.uiIcon('pen')}</span><span>Pen</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'highlighter' ? 'active' : ''}" data-draw="highlighter"><span class="rib-ico">${WP.uiIcon('highlighter')}</span><span>Highlighter</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.drawTool === 'eraser' ? 'active' : ''}" data-draw="eraser"><span class="rib-ico">${WP.uiIcon('eraser')}</span><span>Eraser</span></button>
         </div><div class="ribbon-group-label">Drawing Tools</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <label class="rib-btn">Ink Color <input type="color" class="color-picker-native" id="draw-color" value="${WP.state.drawColor}"></label>
@@ -520,14 +582,15 @@
           </div>
         </div><div class="ribbon-group-label">Variants</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="slideSizeMenu"><span class="rib-ico">📐</span><span>Slide Size ▾</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="openBgPane"><span class="rib-ico">🎨</span><span>Format Bg</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="slideSizeMenu"><span class="rib-ico">${WP.uiIcon('size')}</span><span>Slide Size ▾</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="openBgPane"><span class="rib-ico">${WP.uiIcon('bg')}</span><span>Format Bg</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="brandKitModal"><span class="rib-ico">${WP.uiIcon('brand')}</span><span>Brand Kit</span></button>
         </div><div class="ribbon-group-label">Customize</div></div>`;
     } else if (tab === 'transitions') {
       const tr = slide.transition || { type: 'none', duration: 0.6, advanceOnClick: true, advanceAfterSec: 0 };
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="previewTransition"><span class="rib-ico">▶</span><span>Preview</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="previewTransition"><span class="rib-ico">${WP.uiIcon('play')}</span><span>Preview</span></button>
         </div><div class="ribbon-group-label">Preview</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-gallery" style="max-width:520px">${WP.TRANSITIONS.map(t =>
@@ -550,12 +613,12 @@
             <label class="rib-row"><input type="checkbox" id="tr-click" ${tr.advanceOnClick !== false ? 'checked' : ''}> On Mouse Click</label>
             <label class="rib-row">After <input class="rib-input" id="tr-after" type="number" step="0.5" min="0" max="60" value="${tr.advanceAfterSec || 0}" style="width:48px">s</label>
           </div>
-          <button class="rib-btn rib-btn-lg" data-act="applyTransAll" style="margin-left:6px"><span class="rib-ico">📑</span><span>Apply To All</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="applyTransAll" style="margin-left:6px"><span class="rib-ico">${WP.uiIcon('applyAll')}</span><span>Apply To All</span></button>
         </div><div class="ribbon-group-label">Timing</div></div>`;
     } else if (tab === 'animations') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="previewAnims"><span class="rib-ico">▶</span><span>Preview</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="previewAnims"><span class="rib-ico">${WP.uiIcon('play')}</span><span>Preview</span></button>
         </div><div class="ribbon-group-label">Preview</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-gallery" style="max-width:560px">${WP.ANIMATIONS.map(a => {
@@ -567,20 +630,20 @@
           </div>
         </div><div class="ribbon-group-label">Add Animation (Select object first)</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'animation' ? 'active' : ''}" data-act="toggleAnimPane"><span class="rib-ico">⏱</span><span>Animation Pane</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="clearSlideAnims"><span class="rib-ico">🗑</span><span>Clear Anims</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'animation' ? 'active' : ''}" data-act="toggleAnimPane"><span class="rib-ico">${WP.uiIcon('timer')}</span><span>Animation Pane</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="clearSlideAnims"><span class="rib-ico">${WP.uiIcon('trash')}</span><span>Clear Anims</span></button>
         </div><div class="ribbon-group-label">Advanced Animation</div></div>`;
     } else if (tab === 'slideshow') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="playFromStart"><span class="rib-ico">▶</span><span>From Beginning</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="playFromCurrent"><span class="rib-ico">⏯</span><span>From Current</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="playPresenter"><span class="rib-ico">🖥</span><span>Presenter View</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="playFromStart"><span class="rib-ico">${WP.uiIcon('play')}</span><span>From Beginning</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="playFromCurrent"><span class="rib-ico">${WP.uiIcon('playCur')}</span><span>From Current</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="playPresenter"><span class="rib-ico">${WP.uiIcon('presenter')}</span><span>Presenter View</span></button>
         </div><div class="ribbon-group-label">Start Slide Show</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="rehearseTimings"><span class="rib-ico">⏱</span><span>Rehearse Timings</span></button>
-          <button class="rib-btn rib-btn-lg ${slide.hidden ? 'active' : ''}" data-act="toggleHideSlide"><span class="rib-ico">🚫</span><span>Hide Slide</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="recordVideo"><span class="rib-ico">🎥</span><span>Record Video</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="rehearseTimings"><span class="rib-ico">${WP.uiIcon('timer')}</span><span>Rehearse Timings</span></button>
+          <button class="rib-btn rib-btn-lg ${slide.hidden ? 'active' : ''}" data-act="toggleHideSlide"><span class="rib-ico">${WP.uiIcon('hide')}</span><span>Hide Slide</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="recordVideo"><span class="rib-ico">${WP.uiIcon('rec')}</span><span>Record Video</span></button>
         </div><div class="ribbon-group-label">Set Up</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-col">
@@ -591,20 +654,21 @@
     } else if (tab === 'review') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="runA11y"><span class="rib-ico">♿</span><span>Accessibility</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="deckStats"><span class="rib-ico">📊</span><span>Deck Stats</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="runA11y"><span class="rib-ico">${WP.uiIcon('a11y')}</span><span>Accessibility</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="deckStats"><span class="rib-ico">${WP.uiIcon('chart')}</span><span>Deck Stats</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="versionHistoryModal"><span class="rib-ico">${WP.uiIcon('history')}</span><span>History</span></button>
         </div><div class="ribbon-group-label">Proofing & Check</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'comments' ? 'active' : ''}" data-act="toggleCommentsPane"><span class="rib-ico">💬</span><span>Show Comments</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="addCommentQuick"><span class="rib-ico">➕</span><span>New Comment</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'comments' ? 'active' : ''}" data-act="toggleCommentsPane"><span class="rib-ico">${WP.uiIcon('comment')}</span><span>Show Comments</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="addCommentQuick"><span class="rib-ico">${WP.uiIcon('newSlide')}</span><span>New Comment</span></button>
         </div><div class="ribbon-group-label">Comments</div></div>`;
     } else if (tab === 'view') {
       html = `
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'normal' ? 'active' : ''}" data-view="normal"><span class="rib-ico">◧</span><span>Normal</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'outline' ? 'active' : ''}" data-view="outline"><span class="rib-ico">☰</span><span>Outline</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'sorter' ? 'active' : ''}" data-view="sorter"><span class="rib-ico">⊞</span><span>Slide Sorter</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'master' ? 'active' : ''}" data-view="master"><span class="rib-ico">🏛</span><span>Slide Master</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'normal' ? 'active' : ''}" data-view="normal"><span class="rib-ico">${WP.uiIcon('normal')}</span><span>Normal</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'outline' ? 'active' : ''}" data-view="outline"><span class="rib-ico">${WP.uiIcon('outline')}</span><span>Outline</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'sorter' ? 'active' : ''}" data-view="sorter"><span class="rib-ico">${WP.uiIcon('sorter')}</span><span>Slide Sorter</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.viewMode === 'master' ? 'active' : ''}" data-view="master"><span class="rib-ico">${WP.uiIcon('master')}</span><span>Slide Master</span></button>
         </div><div class="ribbon-group-label">Presentation Views</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <div class="rib-col">
@@ -612,12 +676,12 @@
             <label class="rib-row"><input type="checkbox" id="vw-grid" ${WP.state.showGrid ? 'checked' : ''}> Gridlines</label>
             <label class="rib-row"><input type="checkbox" id="vw-guides" ${WP.state.smartGuides ? 'checked' : ''}> Smart Guides</label>
           </div>
-          <button class="rib-btn rib-btn-lg ${WP.state.showNotes ? 'active' : ''}" data-act="toggleNotes"><span class="rib-ico">📝</span><span>Notes</span></button>
-          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'selection' ? 'active' : ''}" data-act="toggleSelectionPane"><span class="rib-ico">📚</span><span>Selection Pane</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.showNotes ? 'active' : ''}" data-act="toggleNotes"><span class="rib-ico">${WP.uiIcon('notes')}</span><span>Notes</span></button>
+          <button class="rib-btn rib-btn-lg ${WP.state.rightPane === 'selection' ? 'active' : ''}" data-act="toggleSelectionPane"><span class="rib-ico">${WP.uiIcon('layers')}</span><span>Selection Pane</span></button>
         </div><div class="ribbon-group-label">Show</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
-          <button class="rib-btn rib-btn-lg" data-act="zoomFit"><span class="rib-ico">⛶</span><span>Fit Window</span></button>
-          <button class="rib-btn rib-btn-lg" data-act="toggleDarkMode"><span class="rib-ico">${WP.state.darkMode ? '☀' : '🌙'}</span><span>${WP.state.darkMode ? 'Light UI' : 'Dark UI'}</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="zoomFit"><span class="rib-ico">${WP.uiIcon('fit')}</span><span>Fit Window</span></button>
+          <button class="rib-btn rib-btn-lg" data-act="toggleDarkMode"><span class="rib-ico">${WP.uiIcon(WP.state.darkMode ? 'sun' : 'moon')}</span><span>${WP.state.darkMode ? 'Light UI' : 'Dark UI'}</span></button>
         </div><div class="ribbon-group-label">Zoom & Color</div></div>`;
     } else if (tab === 'shapeformat' && sel0) {
       html = `
@@ -634,8 +698,12 @@
         <div class="ribbon-group"><div class="ribbon-group-body">
           <button class="rib-btn ${sel0.shadow?.enabled ? 'active' : ''}" data-act="toggleShadow">Drop Shadow</button>
           <button class="rib-btn ${sel0.glow?.enabled ? 'active' : ''}" data-act="toggleGlow">Glow</button>
+          <button class="rib-btn" data-act="eyedropperFill" title="Sample screen color (Eyedropper)">💉 Eyedropper</button>
+          ${hasImg ? `<label class="rib-btn">Mask <select class="rib-select" id="img-mask-sel">
+            ${['none','roundRect','circle','diamond','hexagon','star5','triangle'].map(m => `<option value="${m}" ${sel0.imageMask === m ? 'selected' : ''}>${m}</option>`).join('')}
+          </select></label>` : ''}
           <button class="rib-btn" data-act="openFormatPane">⚙ Full Format Pane</button>
-        </div><div class="ribbon-group-label">Effects</div></div>
+        </div><div class="ribbon-group-label">Effects & Crop</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
           <button class="rib-btn" data-arr="front">Bring Front</button>
           <button class="rib-btn" data-arr="back">Send Back</button>
@@ -735,7 +803,16 @@
           <div class="prop-field"><label>Soft Edge / Blur (px)</label><input type="number" min="0" max="20" data-prop="blur" value="${el.blur || 0}"></div>
         </div>
         ${el.type === 'image' ? `<div class="prop-section">
-          <div class="prop-title">Picture Corrections</div>
+          <div class="prop-title">Picture Crop &amp; Corrections</div>
+          <div class="prop-field"><label>Crop to Shape Mask</label><select data-prop="imageMask">
+            <option value="none" ${el.imageMask === 'none' ? 'selected' : ''}>Rectangle (None)</option>
+            <option value="roundRect" ${el.imageMask === 'roundRect' ? 'selected' : ''}>Rounded Rectangle</option>
+            <option value="circle" ${el.imageMask === 'circle' ? 'selected' : ''}>Circle / Oval</option>
+            <option value="diamond" ${el.imageMask === 'diamond' ? 'selected' : ''}>Diamond</option>
+            <option value="hexagon" ${el.imageMask === 'hexagon' ? 'selected' : ''}>Hexagon</option>
+            <option value="star5" ${el.imageMask === 'star5' ? 'selected' : ''}>5-Point Star</option>
+            <option value="triangle" ${el.imageMask === 'triangle' ? 'selected' : ''}>Triangle</option>
+          </select></div>
           <div class="prop-field"><label>Fit</label><select data-prop="objectFit"><option value="cover" ${el.objectFit === 'cover' ? 'selected' : ''}>Fill / Cover</option><option value="contain" ${el.objectFit === 'contain' ? 'selected' : ''}>Contain</option></select></div>
           <div class="prop-field"><label>Brightness (${el.brightness || 100}%)</label><input type="range" min="30" max="200" data-prop="brightness" value="${el.brightness || 100}"></div>
           <div class="prop-field"><label>Contrast (${el.contrast || 100}%)</label><input type="range" min="30" max="200" data-prop="contrast" value="${el.contrast || 100}"></div>
@@ -870,21 +947,42 @@
   };
 
   // --- Backstage (File Tab) ---
-  WP.openBackstage = function () {
+  WP.openBackstage = async function () {
     const ov = document.getElementById('backstage-overlay');
     if (!ov) return;
     ov.classList.remove('hidden');
     const deck = WP.state.deck;
     const recents = WP.getRecents();
+    const customTpls = await WP.getCustomTemplates();
     const content = document.getElementById('backstage-content');
     const totalWords = deck.slides.reduce((acc, s) => acc + s.elements.map(e => (e.html || '').replace(/<[^>]+>/g, '')).join(' ').split(/\s+/).filter(Boolean).length, 0);
 
     content.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
-        <h2 style="margin:0">File & Templates</h2>
+        <h2 style="margin:0">File, Automated Templates &amp; Exports <span style="font-size:12px;font-weight:500;color:var(--fg-muted)">v${WP.VERSION || '1.1.0'}</span></h2>
         <button class="btn-secondary" id="bs-close">← Back to Editor</button>
       </div>
-      <h3>New from Template</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h3 style="margin:8px 0">Your Automated PPTX Templates (Slide Image Slots)</h3>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary" id="bs-upload-tpl">🧩 Upload PPTX as Template</button>
+          <button class="btn-secondary" id="bs-csv-img">📈 CSV / TXT → Image Tool</button>
+        </div>
+      </div>
+      <div class="template-grid" style="margin-bottom:22px">
+        ${customTpls.length ? customTpls.map(ct => `
+          <div class="template-card">
+            <div class="template-preview" style="background:var(--bg-surface);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;border-bottom:3px solid var(--ppt-accent)">
+              <div style="font-weight:700;font-size:13px;text-align:center">${esc(ct.name)}</div>
+              <div style="font-size:11px;color:var(--fg-muted);margin-top:4px">${ct.slidesCount} slides • ${(ct.imageSlots || []).length} image slot(s)</div>
+            </div>
+            <div class="template-info" style="display:flex;gap:6px;justify-content:space-between">
+              <button class="btn-primary" data-run-ctpl="${ct.id}" style="flex:1;padding:4px 8px;font-size:11px">▶ Run &amp; Order Images</button>
+              <button class="btn-secondary" data-del-ctpl="${ct.id}" style="padding:4px 8px;font-size:11px" title="Delete Template">🗑</button>
+            </div>
+          </div>`).join('') : '<div style="color:var(--fg-muted);padding:12px;border:1px dashed var(--border-color);border-radius:8px;grid-column:1/-1">No custom PPTX templates saved yet. Click <b>"Upload PPTX as Template"</b> to upload any PowerPoint deck and pick which slide images to automate.</div>'}
+      </div>
+      <h3>Built-in Starter Templates</h3>
       <div class="template-grid">
         ${WP.TEMPLATES.map(tpl => {
           const th = WP.getThemeById(tpl.themeId, 0);
@@ -894,18 +992,19 @@
           </div>`;
         }).join('')}
       </div>
-      <h3 style="margin-top:24px">Open & Import</h3>
+      <h3 style="margin-top:24px">Open &amp; Import</h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn-primary" id="bs-open-pptx">📂 Open PowerPoint (.pptx) or Project (.webpoint.json)</button>
+        <button class="btn-primary" id="bs-open-pptx">📂 Open PowerPoint (.pptx) or Project (.webpoint)</button>
       </div>
-      <h3 style="margin-top:24px">Save & Export (100% Offline)</h3>
+      <h3 style="margin-top:24px">Save &amp; Export (100% Offline)</h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn-primary" id="bs-save-pptx">📊 Export Real PowerPoint (.pptx)</button>
         <button class="btn-secondary" id="bs-save-json">💾 Save Project (.webpoint.json)</button>
         <button class="btn-secondary" id="bs-save-html">🌐 Export Standalone Playable (.html)</button>
         <button class="btn-secondary" id="bs-save-png">🖼 Export Current Slide (.png)</button>
         <button class="btn-secondary" id="bs-save-svg">✒ Export Current Slide (.svg)</button>
-        <button class="btn-secondary" id="bs-print-pdf">🖨 Print / Save as PDF</button>
+        <button class="btn-secondary" id="bs-print-pdf">🖨 Print Slides / PDF</button>
+        <button class="btn-secondary" id="bs-print-handouts">🗒 Print Handouts (4/Page + Notes)</button>
       </div>
       <h3 style="margin-top:24px">Presentation Info</h3>
       <div class="prop-section" style="max-width:440px">

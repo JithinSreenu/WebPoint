@@ -9,6 +9,7 @@ $wvBin = "C:\Program Files\Microsoft Office\Root\Office16\ADDINS\Microsoft Power
 
 & $csc /nologo /target:winexe /platform:x64 /optimize+ `
   "/win32icon:$PSScriptRoot\desktop\WebPoint.ico" `
+  "/win32manifest:$PSScriptRoot\desktop\app.manifest" `
   "/out:$PSScriptRoot\WebPoint.exe" `
   "/r:System.Windows.Forms.dll" `
   "/r:System.Drawing.dll" `
@@ -22,6 +23,7 @@ $wvBin = "C:\Program Files\Microsoft Office\Root\Office16\ADDINS\Microsoft Power
 
 & $csc /nologo /target:winexe /platform:x64 /optimize+ `
   "/win32icon:$PSScriptRoot\desktop\WebPoint.ico" `
+  "/win32manifest:$PSScriptRoot\desktop\app.manifest" `
   "/out:$PSScriptRoot\WebPoint-Setup.exe" `
   "/r:System.Windows.Forms.dll" `
   "/r:System.Drawing.dll" `

@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to **WebPoint** are documented in this file.
+
+## [1.1.0] - 2026-12-16
+### Added
+- **Automated PPTX Template Wizard**: Upload any `.pptx` (or `.webpoint`) file as a reusable template stored offline in `IndexedDB`, configure which slides and images act as dynamic replacement slots, set custom slot names/order, and assign either Manual Image or CSV/TXT Data-Image slot types.
+- **Ordered Image Replacement Dialog**: Visually match and reorder uploaded images (with bulk upload, up/down slot reordering, or inline CSV-to-Image generation) by slide order, then either load into the live WebPoint editor for further edits or directly export a patched `.pptx` preserving original master XML.
+- **CSV / TXT Data-to-Image Generator**: Parse `.csv` or delimited `.txt` files (comma, tab, semicolon, pipe) and render crisp 2x HiDPI PNG images (Column, Bar, Line, Area, Pie, Doughnut charts, Styled Data Tables, and KPI Metric Cards) for template slots or direct slide insertion.
+- **Windows "Open with" & Default App Support**: `WebPoint-Setup.exe` registers `Applications\WebPoint.exe`, `OpenWithProgids`, and `RegisteredApplications` so `.pptx`, `.ppt`, and `.webpoint` files open via Windows Explorer "Open with", with `.webpoint` set as default and optional `.pptx` default override.
+- **Cross-Office Pro Features**:
+  - Keynote/Canva-style **Crop to Shape** image masking (`circle`, `roundRect`, `diamond`, `hexagon`, `star5`, `triangle`).
+  - PowerPoint 365 **Convert Text to SmartArt** 1-click conversion from bullet lists.
+  - Canva/Pitch-style **Brand Kit** manager (save and apply brand palette & font across all slides).
+  - Google Slides-style **Version History** checkpoints stored in `IndexedDB`.
+  - **Eyedropper** color sampling (`window.EyeDropper`), **Microphone Voiceover Narration** recorder, and **4-Slide Handout Printing** with speaker note lines.
+- **Persistent Dark Theme**: Added 1-click Titlebar Dark/Light toggle with `localStorage` persistence and OS theme detection, plus dark-mode scrollbars and form controls.
+- **Full PowerPoint Keyboard & Mouse Shortcuts**: Added `Ctrl+M` New Slide, `Ctrl+Shift+D` Duplicate Slide, `Ctrl+Drag` duplicate-on-the-fly, `Shift+Drag` orthogonal lock, `Alt+Drag` snap bypass, `Ctrl+Resize` center-anchored resize, `Ctrl+Wheel` zoom, `F1` Shortcuts Cheat Sheet, `Shift+F3` cycle case, `Alt+F5` Presenter View, `<Number>+Enter` slide jump, `G` slide grid, and Slide Show right-click context menu.
+- **Version Metadata**: Added `VERSION`, `CHANGELOG.md`, and `v1.1.0` display across UI, Backstage, `app.manifest`, `WebPoint.exe`, and `WebPoint-Setup.exe`.
+
+### Fixed
+- **HiDPI / Resolution Fix**: Enabled Per-Monitor V2 DPI awareness (`app.manifest` + `SetProcessDpiAwarenessContext` + `AutoScaleMode.Dpi`) in `WebPoint.exe` and `WebPoint-Setup.exe`, generated a crisp multi-resolution (`16–128 px`) `.ico` icon, upgraded Titlebar and Ribbon buttons to crisp Fluent vector SVGs, and upgraded PNG & CSV chart exports to 2x HiDPI resolution.
+- **PPTX Import Fidelity**: Improved OpenXML importer to resolve `ppt/theme/theme1.xml` scheme colors, gradient fills, shape outlines, tables, per-slide image relationship IDs, and speaker notes.
+
+## [1.0.0] - 2026-12-16
+### Added
+- Initial standalone offline HTML (`WebPoint.html`), portable desktop app (`WebPoint.exe`), and Windows installer (`WebPoint-Setup.exe`).
+- Full PowerPoint Ribbon UI (`File`, `Home`, `Insert`, `Draw`, `Design`, `Transitions`, `Animations`, `Slide Show`, `Review`, `View`, and contextual tabs).
+- 44 SVG AutoShapes, 16 Vector Icons, WordArt, 7 SVG Chart types, 6 SmartArt layouts, Tables, Freehand Ink, 8 Themes with Variants, 16 Transitions (including Morph), 18 Animations, Presenter View, Rehearse Timings, `.pptx` import/export, standalone playable `.html`, `.png`/`.svg`/PDF/WebM exports.

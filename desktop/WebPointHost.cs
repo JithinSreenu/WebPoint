@@ -9,12 +9,29 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+[assembly: AssemblyTitle("WebPoint")]
+[assembly: AssemblyProduct("WebPoint — Offline Presentation Studio")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+
 namespace WebPointDesktop
 {
     static class Program
     {
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern bool SetDllDirectory(string lpPathName);
+
+        [DllImport("user32.dll")]
+        static extern bool SetProcessDpiAwarenessContext(IntPtr dpiFlag);
+
+        [DllImport("user32.dll")]
+        static extern bool SetProcessDPIAware();
+
+        static void EnablePerMonitorDpi()
+        {
+            try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch { }
+            try { SetProcessDPIAware(); } catch { }
+        }
 
         static string CacheDir
         {
@@ -29,6 +46,7 @@ namespace WebPointDesktop
         [STAThread]
         static void Main(string[] args)
         {
+            EnablePerMonitorDpi();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -117,6 +135,7 @@ namespace WebPointDesktop
         {
             this.htmlPath = htmlPath;
             this.openFileArg = openFileArg;
+            this.AutoScaleMode = AutoScaleMode.Dpi;
             this.Text = "WebPoint — Offline Presentation Studio";
             this.Width = 1360;
             this.Height = 840;

@@ -507,6 +507,163 @@
         break;
       case 'headerFooterModal': openHeaderFooterModal(); break;
       case 'hyperlinkModal': openHyperlinkModal(); break;
+      case 'uploadPptxTpl': WP.openUploadTemplateWizard(); break;
+      case 'csvToImage': WP.openCsvToImageModal(); break;
+      case 'textToSmartArt': {
+        if (!sel0 || sel0.type !== 'text') break;
+        const theme = WP.getThemeById(deck.master.themeId, deck.master.variantIdx);
+        const lines = (sel0.html || '').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+        const items = (lines.length ? lines : ['Step 1', 'Step 2', 'Step 3']).slice(0, 6).map((l, i) => ({
+          title: l.slice(0, 26), desc: l.length > 26 ? l.slice(26, 54) : '', color: theme.palette[i % theme.palette.length]
+        }));
+        sel0.type = 'smartart';
+        sel0.diagramType = 'process';
+        sel0.name = 'SmartArt';
+        sel0.items = items;
+        sel0.w = Math.max(480, sel0.w);
+        sel0.h = Math.max(220, sel0.h);
+        WP.state.rightPane = 'smartart';
+        WP.pushHistory('Convert to SmartArt');
+        WP.renderAll();
+        break;
+      }
+      case 'eyedropperFill': {
+        if (typeof window.EyeDropper === 'undefined') {
+          WP.toast('Use the color picker in Format Pane (EyeDropper API unavailable)');
+          break;
+        }
+        new window.EyeDropper().open().then(res => {
+          if (sel0) {
+            if (sel0.fillType === 'none' && sel0.type === 'shape') sel0.fillType = 'solid';
+            if (sel0.type === 'text') sel0.color = res.sRGBHex;
+            else sel0.fillColor = res.sRGBHex;
+            WP.pushHistory('Eyedropper Color');
+            WP.renderAll();
+          }
+        }).catch(() => {});
+        break;
+      }
+      case 'recordNarration': {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          WP.toast('Microphone access not available in this context');
+          break;
+        }
+        WP.openModal('Record Slide Voiceover Narration', `
+          <div style="text-align:center;padding:16px">
+            <p>Record audio narration directly onto <b>Slide ${WP.state.activeSlideIndex + 1}</b>.</p>
+            <div id="nar-status" style="font-weight:700;margin:12px 0">Ready to record</div>
+            <button class="btn-primary" id="nar-start">🎙 Start Recording</button>
+            <button class="btn-secondary" id="nar-stop" disabled>⏹ Stop &amp; Insert Audio</button>
+          </div>`);
+        let rec = null, stream = null;
+        const chunks = [];
+        document.getElementById('nar-start').onclick = async () => {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            rec = new MediaRecorder(stream);
+            rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+            rec.onstop = () => {
+              stream.getTracks().forEach(t => t.stop());
+              const blob = new Blob(chunks, { type: 'audio/webm' });
+              const fr = new FileReader();
+              fr.onload = () => {
+                WP.closeModal();
+                WP.insertElement({ type: 'media', mediaType: 'audio', name: 'Slide Narration', src: fr.result, x: 40, y: deck.master.height - 90, w: 320, h: 60, html: '' });
+              };
+              fr.readAsDataURL(blob);
+            };
+            rec.start();
+            document.getElementById('nar-status').textContent = '🔴 Recording...';
+            document.getElementById('nar-start').disabled = true;
+            document.getElementById('nar-stop').disabled = false;
+          } catch (err) {
+            document.getElementById('nar-status').textContent = 'Mic error: ' + err.message;
+          }
+        };
+        document.getElementById('nar-stop').onclick = () => { if (rec && rec.state === 'recording') rec.stop(); };
+        break;
+      }
+      case 'brandKitModal': {
+        const kit = WP.getBrandKit();
+        WP.openModal('Brand Kit (Canva / Pitch Style)', `
+          <div class="prop-section">
+            <div class="prop-grid-2">
+              <div class="prop-field"><label>Brand Name</label><input type="text" id="bk-name" value="${esc(kit.name)}"></div>
+              <div class="prop-field"><label>Primary Accent</label><input type="color" id="bk-prim" value="${kit.primary}"></div>
+              <div class="prop-field"><label>Secondary Dark</label><input type="color" id="bk-sec" value="${kit.secondary}"></div>
+              <div class="prop-field"><label>Highlight Accent</label><input type="color" id="bk-acc" value="${kit.accent}"></div>
+              <div class="prop-field"><label>Slide Background</label><input type="color" id="bk-surf" value="${kit.surface}"></div>
+              <div class="prop-field"><label>Brand Font</label><select id="bk-font">${WP.FONT_FAMILIES.map(f => `<option value="${esc(f)}" ${f === kit.fontTitle ? 'selected' : ''}>${esc(f.split(',')[0])}</option>`).join('')}</select></div>
+            </div>
+          </div>`, `
+          <button class="btn-primary" id="bk-apply-deck">✨ Save &amp; Apply Brand Kit to Deck</button>
+          <button class="btn-secondary" id="modal-close-btn">Close</button>`);
+        document.getElementById('bk-apply-deck').onclick = () => {
+          const nk = {
+            name: document.getElementById('bk-name').value.trim() || 'Brand',
+            primary: document.getElementById('bk-prim').value,
+            secondary: document.getElementById('bk-sec').value,
+            accent: document.getElementById('bk-acc').value,
+            surface: document.getElementById('bk-surf').value,
+            fontTitle: document.getElementById('bk-font').value,
+            fontBody: document.getElementById('bk-font').value
+          };
+          WP.saveBrandKit(nk);
+          deck.master.titleFont = nk.fontTitle;
+          deck.master.bodyFont = nk.fontBody;
+          deck.slides.forEach(s => {
+            s.background = { type: 'solid', color: nk.surface, gradStart: nk.surface, gradEnd: nk.surface, gradAngle: 135, pattern: 'dots', image: '' };
+            s.elements.forEach(el => {
+              if (el.type === 'text') {
+                el.fontFamily = nk.fontTitle;
+                el.color = el.name?.toLowerCase().includes('title') ? nk.primary : nk.secondary;
+              } else if (el.type === 'shape' && el.fillType === 'solid') {
+                el.fillColor = nk.primary;
+              }
+            });
+          });
+          WP.pushHistory('Apply Brand Kit'); WP.closeModal(); WP.renderAll();
+          WP.toast('Applied Brand Kit "' + nk.name + '" across all slides!');
+        };
+        break;
+      }
+      case 'versionHistoryModal': {
+        const renderHistory = async () => {
+          const snaps = await WP.getSnapshots();
+          WP.openModal('Version History Checkpoints', `
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <input type="text" id="vh-name" class="rib-input" style="flex:1;height:30px" placeholder="Checkpoint name (e.g. Before client edits)">
+              <button class="btn-primary" id="vh-save">💾 Save Checkpoint</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto">
+              ${snaps.length ? snaps.map(sn => `
+                <div class="prop-row" style="padding:8px 10px;border:1px solid var(--border-color);border-radius:6px">
+                  <div><b>${esc(sn.name)}</b><div style="font-size:11px;color:var(--fg-muted)">${sn.slidesCount} slides • ${new Date(sn.createdAt).toLocaleString()}</div></div>
+                  <button class="btn-secondary" data-vh-restore="${sn.id}">Restore</button>
+                </div>`).join('') : '<div style="color:var(--fg-muted)">No checkpoints saved yet.</div>'}
+            </div>`);
+          document.getElementById('vh-save').onclick = async () => {
+            await WP.saveSnapshot(document.getElementById('vh-name').value.trim());
+            renderHistory();
+            WP.toast('Saved version checkpoint');
+          };
+          document.getElementById('modal-body').onclick = async (ev) => {
+            const b = ev.target.closest('[data-vh-restore]');
+            if (b) {
+              const all = await WP.getSnapshots();
+              const found = all.find(x => x.id === b.dataset.vhRestore);
+              if (found) {
+                WP.state.deck = WP.deepClone(found.deck);
+                WP.state.activeSlideIndex = 0; WP.state.selectedIds = [];
+                WP.pushHistory('Restore Snapshot'); WP.closeModal(); WP.renderAll();
+                WP.toast('Restored "' + found.name + '"');
+              }
+            }
+          };
+        };
+        renderHistory();
+        break;
+      }
     }
   }
 
@@ -631,6 +788,7 @@
       else if (t.id === 'rib-shape-stroke') { sel.forEach(x => { if (!x.strokeWidth) x.strokeWidth = 2; x.strokeColor = t.value; }); WP.pushHistory('Outline'); WP.renderAll(); }
       else if (t.id === 'sf-filltype') { sel.forEach(x => { x.fillType = t.value; }); WP.pushHistory('Fill Type'); WP.renderAll(); }
       else if (t.id === 'sf-strokew') { sel.forEach(x => { x.strokeWidth = parseInt(t.value, 10) || 0; }); WP.pushHistory('Stroke Width'); WP.renderAll(); }
+      else if (t.id === 'img-mask-sel') { sel.forEach(x => { x.imageMask = t.value; }); WP.pushHistory('Image Mask'); WP.renderAll(); }
       else if (t.id === 'draw-color') { WP.state.drawColor = t.value; }
       else if (t.id === 'draw-width') { WP.state.drawWidth = parseInt(t.value, 10) || 4; WP.renderRibbon(); }
       else if (t.id === 'tr-dir') { slide.transition.direction = t.value; WP.pushHistory('Trans Dir'); }
@@ -825,6 +983,15 @@
     bs.addEventListener('click', (e) => {
       const t = e.target;
       if (t.id === 'bs-close') { bs.classList.add('hidden'); return; }
+      if (t.id === 'bs-upload-tpl') { bs.classList.add('hidden'); WP.openUploadTemplateWizard(); return; }
+      if (t.id === 'bs-csv-img') { bs.classList.add('hidden'); WP.openCsvToImageModal(); return; }
+      const runCtpl = t.closest('[data-run-ctpl]');
+      if (runCtpl) { bs.classList.add('hidden'); WP.openRunTemplateDialog(runCtpl.dataset.runCtpl); return; }
+      const delCtpl = t.closest('[data-del-ctpl]');
+      if (delCtpl) {
+        WP.deleteCustomTemplate(delCtpl.dataset.delCtpl).then(() => WP.openBackstage());
+        return;
+      }
       const tplCard = t.closest('[data-tpl]');
       if (tplCard) {
         const tpl = WP.TEMPLATES.find(x => x.id === tplCard.dataset.tpl);
@@ -862,7 +1029,8 @@
       else if (t.id === 'bs-save-html') { WP.exportStandaloneHTML(WP.state.deck); }
       else if (t.id === 'bs-save-png') { WP.exportSlidePNG(WP.getActiveSlide(), WP.state.deck, false); }
       else if (t.id === 'bs-save-svg') { WP.exportSlidePNG(WP.getActiveSlide(), WP.state.deck, true); }
-      else if (t.id === 'bs-print-pdf') { bs.classList.add('hidden'); WP.printDeck(WP.state.deck); }
+      else if (t.id === 'bs-print-pdf') { bs.classList.add('hidden'); WP.printDeck(WP.state.deck, 1); }
+      else if (t.id === 'bs-print-handouts') { bs.classList.add('hidden'); WP.printDeck(WP.state.deck, 4); }
       else if (t.closest('[data-recent]')) {
         const rid = t.closest('[data-recent]').dataset.recent;
         const rec = WP.getRecents().find(r => r.id === rid);

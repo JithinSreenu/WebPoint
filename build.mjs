@@ -13,6 +13,7 @@ const jsOrder = [
   'shapes.js',
   'charts.js',
   'pptx.js',
+  'templates.js',
   'canvas.js',
   'ribbon.js',
   'slideshow.js',

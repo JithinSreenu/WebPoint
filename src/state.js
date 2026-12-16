@@ -4,6 +4,8 @@
 
   const WP = (global.WP = global.WP || {});
 
+  WP.VERSION = '1.1.0';
+
   WP.uid = function (prefix = 'id') {
     return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
   };
@@ -50,6 +52,7 @@
       groupId: null,
       altText: '',
       hyperlink: null,
+      imageMask: 'none', // none | circle | roundRect | diamond | hexagon | star5 | triangle
       shadow: { enabled: false, x: 4, y: 6, blur: 12, color: 'rgba(0,0,0,0.28)' },
       glow: { enabled: false, size: 12, color: '#FFD166' },
       blur: 0,
@@ -388,5 +391,97 @@
     div.textContent = msg;
     container.appendChild(div);
     setTimeout(() => div.remove(), 2600);
+  };
+
+  // --- Offline IndexedDB Key-Value Store (with localStorage fallback) ---
+  WP.db = {
+    _open() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('No IDB'));
+        const req = indexedDB.open('WebPointOfflineDB', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    },
+    async get(key, fallback = null) {
+      try {
+        const db = await this._open();
+        return await new Promise((res, rej) => {
+          const tx = db.transaction('kv', 'readonly');
+          const r = tx.objectStore('kv').get(key);
+          r.onsuccess = () => res(r.result !== undefined ? r.result : fallback);
+          r.onerror = () => rej(r.error);
+        });
+      } catch {
+        try { const v = localStorage.getItem('wp_idb_' + key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      }
+    },
+    async set(key, val) {
+      try {
+        const db = await this._open();
+        return await new Promise((res, rej) => {
+          const tx = db.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(val, key);
+          tx.oncomplete = () => res(true);
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch {
+        try { localStorage.setItem('wp_idb_' + key, JSON.stringify(val)); } catch {}
+      }
+    }
+  };
+
+  WP.getCustomTemplates = async function () {
+    return (await WP.db.get('custom_templates', [])) || [];
+  };
+  WP.saveCustomTemplate = async function (tpl) {
+    const list = await WP.getCustomTemplates();
+    const idx = list.findIndex(t => t.id === tpl.id);
+    if (idx >= 0) list[idx] = tpl;
+    else list.unshift(tpl);
+    await WP.db.set('custom_templates', list);
+    return list;
+  };
+  WP.deleteCustomTemplate = async function (id) {
+    const list = (await WP.getCustomTemplates()).filter(t => t.id !== id);
+    await WP.db.set('custom_templates', list);
+    return list;
+  };
+
+  WP.getSnapshots = async function () {
+    return (await WP.db.get('snapshots', [])) || [];
+  };
+  WP.saveSnapshot = async function (name) {
+    const list = await WP.getSnapshots();
+    list.unshift({
+      id: WP.uid('snap'),
+      name: name || ('Checkpoint ' + new Date().toLocaleTimeString()),
+      title: WP.state.deck.title,
+      slidesCount: WP.state.deck.slides.length,
+      createdAt: new Date().toISOString(),
+      deck: WP.deepClone(WP.state.deck)
+    });
+    await WP.db.set('snapshots', list.slice(0, 20));
+    return list;
+  };
+
+  WP.getBrandKit = function () {
+    try {
+      return JSON.parse(localStorage.getItem('wp_brand_kit_v1') || 'null') || {
+        name: 'Default Brand',
+        primary: '#C43E1C',
+        secondary: '#1F3864',
+        accent: '#0078D4',
+        surface: '#F4F6F9',
+        fontTitle: 'Segoe UI, Arial, sans-serif',
+        fontBody: 'Segoe UI, Arial, sans-serif'
+      };
+    } catch { return { name: 'Default Brand', primary: '#C43E1C', secondary: '#1F3864', accent: '#0078D4', surface: '#F4F6F9', fontTitle: 'Segoe UI, Arial, sans-serif', fontBody: 'Segoe UI, Arial, sans-serif' }; }
+  };
+  WP.saveBrandKit = function (kit) {
+    try { localStorage.setItem('wp_brand_kit_v1', JSON.stringify(kit)); } catch {}
   };
 })(window);

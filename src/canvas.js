@@ -48,7 +48,16 @@
     if (el.type === 'image') {
       const br = el.borderRadius ? `border-radius:${el.borderRadius}px;` : '';
       const border = (el.strokeWidth > 0 && el.strokeColor !== 'transparent') ? `border:${el.strokeWidth}px ${el.strokeDash || 'solid'} ${el.strokeColor};` : '';
-      return `<div class="slide-el" data-id="${el.id}" style="${baseStyle}${br}${border}overflow:hidden;"><img src="${el.src}" alt="${esc(el.altText || el.name)}" draggable="false" style="width:100%;height:100%;object-fit:${el.objectFit || 'cover'};display:block;pointer-events:none;"></div>`;
+      const masks = {
+        circle: 'clip-path:ellipse(50% 50% at 50% 50%);',
+        roundRect: 'border-radius:22px;',
+        diamond: 'clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);',
+        hexagon: 'clip-path:polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);',
+        triangle: 'clip-path:polygon(50% 0%, 100% 100%, 0% 100%);',
+        star5: 'clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);'
+      };
+      const maskCss = masks[el.imageMask] || '';
+      return `<div class="slide-el" data-id="${el.id}" style="${baseStyle}${br}${border}${maskCss}overflow:hidden;"><img src="${el.src}" alt="${esc(el.altText || el.name)}" draggable="false" style="width:100%;height:100%;object-fit:${el.objectFit || 'cover'};display:block;pointer-events:none;"></div>`;
     }
 
     if (el.type === 'table') {
