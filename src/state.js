@@ -4,7 +4,7 @@
 
   const WP = (global.WP = global.WP || {});
 
-  WP.VERSION = '1.1.0';
+  WP.VERSION = '1.1.1';
 
   WP.uid = function (prefix = 'id') {
     return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);

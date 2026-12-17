@@ -342,15 +342,96 @@
     refreshModal();
   };
 
+  // --- Natural Filename Parser & Auto-Ordering Helpers ---
+  WP.extractNameNumbers = function (filename) {
+    const base = String(filename || '').replace(/\.[^/.]+$/, '');
+    const matches = base.match(/\d+/g);
+    return matches ? matches.map(n => parseInt(n, 10)) : [];
+  };
+
+  WP.compareImageFilenames = function (nameA, nameB) {
+    const numsA = WP.extractNameNumbers(nameA);
+    const numsB = WP.extractNameNumbers(nameB);
+    const len = Math.min(numsA.length, numsB.length);
+    for (let i = 0; i < len; i++) {
+      if (numsA[i] !== numsB[i]) return numsA[i] - numsB[i];
+    }
+    if (numsA.length !== numsB.length) return numsA.length - numsB.length;
+    return String(nameA || '').localeCompare(String(nameB || ''), undefined, { numeric: true, sensitivity: 'base' });
+  };
+
+  WP.mapNamedImagesToSlots = function (items, slots, mode = 'natural') {
+    // items: [{ name, dataUrl }], slots: [{ slideIdx, order, ... }]
+    const sorted = items.slice().sort((a, b) => WP.compareImageFilenames(a.name, b.name));
+    const result = new Array(slots.length).fill(null);
+
+    if (mode === 'matchSlide') {
+      const leftovers = [];
+      sorted.forEach(it => {
+        const nums = WP.extractNameNumbers(it.name);
+        const targetSlideNum = nums.length ? nums[0] : null;
+        const idx = targetSlideNum !== null
+          ? slots.findIndex((sl, si) => (sl.slideIdx + 1) === targetSlideNum && !result[si])
+          : -1;
+        if (idx >= 0) result[idx] = it;
+        else leftovers.push(it);
+      });
+      leftovers.forEach(it => {
+        const free = result.findIndex(x => !x);
+        if (free >= 0) result[free] = it;
+      });
+    } else if (mode === 'matchSlot') {
+      const leftovers = [];
+      sorted.forEach(it => {
+        const nums = WP.extractNameNumbers(it.name);
+        const slotPos = nums.length ? nums[nums.length - 1] - 1 : -1;
+        if (slotPos >= 0 && slotPos < slots.length && !result[slotPos]) {
+          result[slotPos] = it;
+        } else {
+          leftovers.push(it);
+        }
+      });
+      leftovers.forEach(it => {
+        const free = result.findIndex(x => !x);
+        if (free >= 0) result[free] = it;
+      });
+    } else {
+      for (let i = 0; i < Math.min(sorted.length, slots.length); i++) {
+        result[i] = sorted[i];
+      }
+    }
+    return result;
+  };
+
   // --- Step 2: Order Images Based on Slides & Generate Final PPTX / Open for Edits ---
   WP.openRunTemplateDialog = async function (templateId) {
     const list = await WP.getCustomTemplates();
     const tpl = list.find(t => t.id === templateId);
     if (!tpl) { WP.toast('Template not found'); return; }
 
-    const slots = WP.deepClone(tpl.imageSlots || []).sort((a, b) => a.order - b.order || a.slideIdx - b.slideIdx);
-    // assigned[i] holds { dataUrl, label }
+    const slots = WP.deepClone(tpl.imageSlots || []).sort((a, b) => a.slideIdx - b.slideIdx || a.order - b.order);
     const assigned = slots.map(s => ({ dataUrl: s.defaultPreview || '', label: 'Original Template Image', changed: false }));
+    let arrangeMode = 'natural';
+    let dragSlotIdx = null;
+
+    const applyUploadedItems = (items) => {
+      const mapped = WP.mapNamedImagesToSlots(items, slots, arrangeMode);
+      mapped.forEach((it, i) => {
+        if (it) assigned[i] = { dataUrl: it.dataUrl, label: it.name, changed: true };
+      });
+    };
+
+    const readFilesToItems = async (fileList) => {
+      const files = Array.from(fileList || []).filter(f => !f.type || f.type.startsWith('image/'));
+      const items = [];
+      for (const f of files) {
+        const dataUrl = await new Promise(res => {
+          const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f);
+        });
+        items.push({ name: f.name, dataUrl });
+      }
+      return items;
+    };
 
     const renderBody = () => {
       if (!slots.length) {
@@ -359,28 +440,42 @@
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
           <div style="font-size:12px;color:var(--fg-secondary)">
-            Order the replacement images to match each slide slot, or generate charts/tables from <b>CSV / TXT data</b>.
+            Images named <code>image 1</code>, <code>1, 2, 3</code>, or <code>run 1, run 2</code> auto-arrange to slide order. Drag rows or use controls to adjust.
           </div>
-          <div style="display:flex;gap:6px">
-            <button class="btn-secondary" id="run-bulk-imgs">🖼 Bulk Upload Images (Auto-Order)</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <select id="run-arrange-mode" class="rib-select" title="Auto-arrange rule for bulk uploaded images">
+              <option value="natural" ${arrangeMode === 'natural' ? 'selected' : ''}>Auto-Order: Name (1, 2, 3 / image 1 / run 1)</option>
+              <option value="matchSlide" ${arrangeMode === 'matchSlide' ? 'selected' : ''}>Auto-Order: Match Number → Slide #</option>
+              <option value="matchSlot" ${arrangeMode === 'matchSlot' ? 'selected' : ''}>Auto-Order: Match Number → Slot #</option>
+            </select>
+            <button class="btn-secondary" id="run-sort-current" title="Re-sort currently assigned images by filename">⇅ Sort by Name</button>
+            <button class="btn-primary" id="run-bulk-imgs">🖼 Bulk Upload &amp; Auto-Order</button>
           </div>
         </div>
-        <div id="run-slots-list" style="max-height:350px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+        <div id="run-drop-zone" style="border:1.5px dashed var(--border-color);border-radius:6px;padding:7px 12px;margin-bottom:10px;text-align:center;font-size:11px;color:var(--fg-muted);background:var(--bg-surface-2)">
+          Tip: Drag &amp; drop multiple images here (e.g. <code>run 1.png</code>, <code>run 2.png</code>, <code>run 3.png</code>) to auto-arrange them onto the slides below
+        </div>
+        <div id="run-slots-list" style="max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
           ${slots.map((sl, idx) => {
             const cur = assigned[idx];
-            return `<div class="prop-section" style="padding:8px">
+            return `<div class="prop-section" draggable="true" data-slot-row="${idx}" style="padding:8px;cursor:grab">
               <div style="display:flex;align-items:center;gap:10px">
-                <div style="min-width:68px;font-weight:700;color:var(--ppt-accent-text)">#${idx + 1} • Slide ${sl.slideIdx + 1}</div>
+                <div style="min-width:74px;font-weight:700;color:var(--ppt-accent-text)">#${idx + 1} • Slide ${sl.slideIdx + 1}</div>
                 <img src="${cur.dataUrl}" style="width:78px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--border-color);background:#fff">
                 <div style="flex:1;min-width:0">
                   <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sl.slotName)}</div>
-                  <div style="font-size:10px;color:var(--fg-muted)">${sl.sourceMode === 'csv' ? '📊 CSV/TXT Data Slot' : '🖼 Image Slot'} • ${sl.w}×${sl.h}px • ${cur.changed ? '<b style="color:#107C10">Replaced</b>' : 'Default'}</div>
+                  <div style="font-size:11px;color:var(--fg-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cur.changed ? '📄 <b>' + esc(cur.label) + '</b>' : 'Default image'}</div>
+                  <div style="font-size:10px;color:var(--fg-muted)">${sl.sourceMode === 'csv' ? '📊 CSV/TXT Data Slot' : '🖼 Image Slot'} • ${sl.w}×${sl.h}px • ${cur.changed ? '<b style="color:#107C10">Ready</b>' : 'Unchanged'}</div>
                 </div>
-                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+                  <select class="rib-select" data-slot-move="${idx}" title="Move image to slot #" style="width:66px">
+                    ${slots.map((_, ti) => `<option value="${ti}" ${ti === idx ? 'selected' : ''}>Pos #${ti + 1}</option>`).join('')}
+                  </select>
                   <button class="rib-btn" data-slot-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move image up">↑</button>
                   <button class="rib-btn" data-slot-dn="${idx}" ${idx === slots.length - 1 ? 'disabled' : ''} title="Move image down">↓</button>
-                  <button class="btn-secondary" data-slot-pick="${idx}" style="padding:4px 8px">Upload Img</button>
-                  <button class="btn-secondary" data-slot-csv="${idx}" style="padding:4px 8px">CSV/TXT→Img</button>
+                  <button class="btn-secondary" data-slot-pick="${idx}" style="padding:4px 8px">Upload</button>
+                  <button class="btn-secondary" data-slot-csv="${idx}" style="padding:4px 8px">CSV→Img</button>
+                  ${cur.changed ? `<button class="rib-btn" data-slot-reset="${idx}" title="Reset to default template image">↺</button>` : ''}
                 </div>
               </div>
             </div>`;
@@ -395,23 +490,84 @@
         <button class="btn-secondary" id="modal-close-btn">Cancel</button>`);
 
       const body = document.getElementById('modal-body');
+      body.querySelector('#run-arrange-mode')?.addEventListener('change', (e) => {
+        arrangeMode = e.target.value;
+      });
+
+      body.querySelector('#run-sort-current')?.addEventListener('click', () => {
+        const replaced = assigned
+          .map((a, idx) => ({ a, idx }))
+          .filter(x => x.a.changed)
+          .map(x => ({ name: x.a.label, dataUrl: x.a.dataUrl }));
+        if (!replaced.length) { WP.toast('Upload images first to auto-sort'); return; }
+        slots.forEach((sl, i) => { assigned[i] = { dataUrl: sl.defaultPreview || '', label: 'Original Template Image', changed: false }; });
+        applyUploadedItems(replaced);
+        drawModal();
+        WP.toast('Images auto-sorted by filename!');
+      });
+
       body.querySelector('#run-bulk-imgs')?.addEventListener('click', () => {
         const inp = document.createElement('input');
         inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
         inp.onchange = async () => {
-          const files = Array.from(inp.files || []);
-          for (let i = 0; i < Math.min(files.length, slots.length); i++) {
-            const url = await new Promise(res => {
-              const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(files[i]);
-            });
-            assigned[i] = { dataUrl: url, label: files[i].name, changed: true };
-          }
+          const items = await readFilesToItems(inp.files);
+          applyUploadedItems(items);
           drawModal();
+          WP.toast(`Auto-arranged ${items.length} image(s) by name`);
         };
         inp.click();
       });
 
-      body.addEventListener('click', (ev) => {
+      const dz = body.querySelector('#run-drop-zone');
+      if (dz) {
+        dz.addEventListener('dragover', ev => { ev.preventDefault(); dz.style.borderColor = 'var(--ppt-accent)'; });
+        dz.addEventListener('dragleave', () => { dz.style.borderColor = 'var(--border-color)'; });
+        dz.addEventListener('drop', async ev => {
+          ev.preventDefault();
+          dz.style.borderColor = 'var(--border-color)';
+          if (ev.dataTransfer?.files?.length) {
+            const items = await readFilesToItems(ev.dataTransfer.files);
+            applyUploadedItems(items);
+            drawModal();
+            WP.toast(`Auto-arranged ${items.length} dropped image(s)`);
+          }
+        });
+      }
+
+      // Drag-and-drop swap between slot rows + Position dropdown (single-handler assignment avoids duplicate listeners on redraw)
+      body.ondragstart = (ev) => {
+        const row = ev.target.closest('[data-slot-row]');
+        if (row) dragSlotIdx = parseInt(row.dataset.slotRow, 10);
+      };
+      body.ondragover = (ev) => {
+        const row = ev.target.closest('[data-slot-row]');
+        if (row && dragSlotIdx !== null) ev.preventDefault();
+      };
+      body.ondrop = (ev) => {
+        const row = ev.target.closest('[data-slot-row]');
+        if (row && dragSlotIdx !== null) {
+          ev.preventDefault();
+          const targetIdx = parseInt(row.dataset.slotRow, 10);
+          if (targetIdx !== dragSlotIdx) {
+            [assigned[dragSlotIdx], assigned[targetIdx]] = [assigned[targetIdx], assigned[dragSlotIdx]];
+            dragSlotIdx = null;
+            drawModal();
+          }
+        }
+      };
+      body.onchange = (ev) => {
+        const mv = ev.target.closest('[data-slot-move]');
+        if (mv) {
+          const from = parseInt(mv.dataset.slotMove, 10);
+          const to = parseInt(mv.value, 10);
+          if (from !== to && to >= 0 && to < assigned.length) {
+            [assigned[from], assigned[to]] = [assigned[to], assigned[from]];
+            drawModal();
+          }
+        }
+      };
+
+      body.onclick = (ev) => {
         const up = ev.target.closest('[data-slot-up]');
         if (up) {
           const i = parseInt(up.dataset.slotUp, 10);
@@ -422,6 +578,13 @@
         if (dn) {
           const i = parseInt(dn.dataset.slotDn, 10);
           if (i < assigned.length - 1) { [assigned[i + 1], assigned[i]] = [assigned[i], assigned[i + 1]]; drawModal(); }
+          return;
+        }
+        const rst = ev.target.closest('[data-slot-reset]');
+        if (rst) {
+          const i = parseInt(rst.dataset.slotReset, 10);
+          assigned[i] = { dataUrl: slots[i].defaultPreview || '', label: 'Original Template Image', changed: false };
+          drawModal();
           return;
         }
         const pk = ev.target.closest('[data-slot-pick]');
@@ -447,7 +610,7 @@
             drawModal();
           }, slots[i].w || 960, slots[i].h || 560);
         }
-      });
+      };
 
       const buildGeneratedDeck = () => {
         const newDeck = WP.deepClone(tpl.deck);

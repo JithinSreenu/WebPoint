@@ -2,6 +2,11 @@
 
 All notable changes to **WebPoint** are documented in this file.
 
+## [1.1.1] - 2026-12-17
+### Added
+- **Smart Filename Auto-Ordering for Template Image Replacement**: Automatically sorts and arranges bulk-uploaded or dropped images named `image 1, image 2, ...`, `1, 2, 3, ...`, or `run 1, run 2, run 3, ...` into slide order using natural numeric comparison (`WP.compareImageFilenames` / `WP.mapNamedImagesToSlots`).
+- **Auto-Arrange Modes & Manual Slot Editing**: Supports `Natural Name Order`, `Match Number -> Slide #`, and `Match Number -> Slot #`, plus drag-and-drop file dropping, drag-and-drop slot swapping, quick `Pos #` jump dropdown, `Sort by Name`, `Up/Down`, and per-slot reset.
+
 ## [1.1.0] - 2026-12-16
 ### Added
 - **Automated PPTX Template Wizard**: Upload any `.pptx` (or `.webpoint`) file as a reusable template stored offline in `IndexedDB`, configure which slides and images act as dynamic replacement slots, set custom slot names/order, and assign either Manual Image or CSV/TXT Data-Image slot types.

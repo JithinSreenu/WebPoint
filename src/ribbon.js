@@ -1023,8 +1023,10 @@
 
   WP.openModal = function (title, bodyHTML, footerHTML = '') {
     const bd = document.getElementById('modal-backdrop');
+    const mb = document.getElementById('modal-body');
+    mb.onclick = mb.onchange = mb.ondragstart = mb.ondragover = mb.ondrop = null;
     document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-body').innerHTML = bodyHTML;
+    mb.innerHTML = bodyHTML;
     document.getElementById('modal-footer').innerHTML = footerHTML || '<button class="btn-secondary" id="modal-close-btn">Close</button>';
     bd.classList.remove('hidden');
   };
