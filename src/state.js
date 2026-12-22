@@ -4,7 +4,7 @@
 
   const WP = (global.WP = global.WP || {});
 
-  WP.VERSION = '1.1.1';
+  WP.VERSION = '1.1.2';
 
   WP.uid = function (prefix = 'id') {
     return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -261,7 +261,28 @@
     darkMode: false,
     history: [],
     historyIndex: -1,
-    dirty: false
+    dirty: false,
+    unsavedToFile: false
+  };
+
+  WP.setUnsaved = function (flag) {
+    WP.state.unsavedToFile = !!flag;
+    WP.state.dirty = !!flag;
+    const el = document.getElementById('save-status');
+    if (el) {
+      el.textContent = flag ? '● Unsaved changes' : 'Saved';
+      el.style.color = flag ? '#FFD166' : '';
+      el.style.fontWeight = flag ? '600' : '';
+    }
+    try {
+      if (window.chrome && window.chrome.webview && window.chrome.webview.postMessage) {
+        window.chrome.webview.postMessage(JSON.stringify({
+          type: 'unsaved',
+          value: !!flag,
+          title: (WP.state.deck && WP.state.deck.title) || 'Presentation1'
+        }));
+      }
+    } catch { /* ignore */ }
   };
 
   WP.getActiveSlide = function () {
@@ -294,9 +315,9 @@
       WP.state.history.shift();
     }
     WP.state.historyIndex = WP.state.history.length - 1;
-    WP.state.dirty = true;
     WP.state.deck.updatedAt = new Date().toISOString();
     WP.saveAutosave();
+    if (WP.state.historyIndex > 0) WP.setUnsaved(true);
   };
 
   WP.undo = function () {
@@ -347,7 +368,7 @@
       if (!WP.state.deck) return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(WP.state.deck));
       const el = document.getElementById('save-status');
-      if (el) el.textContent = 'Saved offline';
+      if (el && !WP.state.unsavedToFile) el.textContent = 'Saved offline';
     } catch (e) {
       console.warn('Autosave quota exceeded', e);
     }

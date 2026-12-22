@@ -667,6 +667,38 @@
     }
   }
 
+  WP.confirmUnsavedAction = function (actionLabel, onProceed) {
+    if (!WP.state.unsavedToFile) { onProceed(); return; }
+    const title = (WP.state.deck && WP.state.deck.title) || 'Presentation1';
+    WP.openModal('Unsaved Changes Warning', `
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:6px 0">
+        <div style="font-size:32px;line-height:1">⚠️</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:6px">Want to save your changes to "${esc(title)}"?</div>
+          <div style="color:var(--fg-secondary);line-height:1.45">You have unsaved edits that haven't been exported to a file yet. If you ${esc(actionLabel)} without saving, unsaved file changes may be replaced.</div>
+        </div>
+      </div>`, `
+      <button class="btn-primary" id="unsaved-save-pptx">📊 Save .pptx &amp; Continue</button>
+      <button class="btn-secondary" id="unsaved-save-json">💾 Save .webpoint &amp; Continue</button>
+      <button class="btn-secondary" id="unsaved-discard" style="color:#D13438">Don't Save</button>
+      <button class="btn-secondary" id="modal-close-btn">Cancel</button>`);
+    document.getElementById('unsaved-save-pptx').onclick = () => {
+      WP.exportPPTX(WP.state.deck);
+      WP.closeModal();
+      onProceed();
+    };
+    document.getElementById('unsaved-save-json').onclick = () => {
+      WP.exportWebPointJSON(WP.state.deck);
+      WP.closeModal();
+      onProceed();
+    };
+    document.getElementById('unsaved-discard').onclick = () => {
+      WP.setUnsaved(false);
+      WP.closeModal();
+      onProceed();
+    };
+  };
+
   WP.openFileFromBase64 = async function (fileName, b64) {
     try {
       const bin = atob(b64);
@@ -681,6 +713,7 @@
       WP.state.activeSlideIndex = 0;
       WP.state.selectedIds = [];
       WP.pushHistory('Open File');
+      WP.setUnsaved(false);
       WP.renderAll();
       WP.toast('Opened ' + fileName);
     } catch (err) {
@@ -694,6 +727,15 @@
     const saved = WP.loadAutosave();
     WP.state.deck = saved && saved.slides?.length ? saved : WP.createEmptyDeck('Presentation1');
     WP.pushHistory('Initial State');
+    WP.setUnsaved(false);
+
+    // Browser / Web Tab Close Without Saving Warning
+    window.addEventListener('beforeunload', (e) => {
+      if (WP.state.unsavedToFile) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
 
     WP.initCanvasInteractions();
     WP.initSlideShowEvents();
@@ -876,7 +918,7 @@
     // Notes textarea
     document.getElementById('notes-textarea').addEventListener('input', (e) => {
       const s = WP.getActiveSlide();
-      if (s) { s.notes = e.target.value; WP.saveAutosave(); }
+      if (s) { s.notes = e.target.value; WP.setUnsaved(true); WP.saveAutosave(); }
     });
 
     // Right Pane Events
@@ -996,33 +1038,39 @@
       if (tplCard) {
         const tpl = WP.TEMPLATES.find(x => x.id === tplCard.dataset.tpl);
         if (tpl) {
-          WP.saveToRecents(WP.state.deck);
-          WP.state.deck = tpl.build();
-          WP.state.activeSlideIndex = 0;
-          WP.state.selectedIds = [];
-          WP.pushHistory('New Template');
-          bs.classList.add('hidden');
-          WP.renderAll();
-        }
-      } else if (t.id === 'bs-open-pptx') {
-        pickLocalFile('.pptx,.json', false, async (buf, f) => {
-          try {
+          WP.confirmUnsavedAction('create a new presentation from template', () => {
             WP.saveToRecents(WP.state.deck);
-            if (f.name.endsWith('.json')) {
-              const txt = new TextDecoder().decode(buf);
-              WP.state.deck = JSON.parse(txt);
-            } else {
-              WP.state.deck = await WP.importPPTX(buf, f.name);
-            }
+            WP.state.deck = tpl.build();
             WP.state.activeSlideIndex = 0;
             WP.state.selectedIds = [];
-            WP.pushHistory('Open File');
+            WP.pushHistory('New Template');
+            WP.setUnsaved(false);
             bs.classList.add('hidden');
             WP.renderAll();
-            WP.toast('Opened ' + f.name);
-          } catch (err) {
-            WP.toast('Error opening file: ' + err.message);
-          }
+          });
+        }
+      } else if (t.id === 'bs-open-pptx') {
+        WP.confirmUnsavedAction('open another presentation', () => {
+          pickLocalFile('.pptx,.json,.webpoint', false, async (buf, f) => {
+            try {
+              WP.saveToRecents(WP.state.deck);
+              if (f.name.endsWith('.json') || f.name.endsWith('.webpoint')) {
+                const txt = new TextDecoder().decode(buf);
+                WP.state.deck = JSON.parse(txt);
+              } else {
+                WP.state.deck = await WP.importPPTX(buf, f.name);
+              }
+              WP.state.activeSlideIndex = 0;
+              WP.state.selectedIds = [];
+              WP.pushHistory('Open File');
+              WP.setUnsaved(false);
+              bs.classList.add('hidden');
+              WP.renderAll();
+              WP.toast('Opened ' + f.name);
+            } catch (err) {
+              WP.toast('Error opening file: ' + err.message);
+            }
+          });
         });
       } else if (t.id === 'bs-save-pptx') { WP.exportPPTX(WP.state.deck); }
       else if (t.id === 'bs-save-json') { WP.exportWebPointJSON(WP.state.deck); }
@@ -1035,11 +1083,14 @@
         const rid = t.closest('[data-recent]').dataset.recent;
         const rec = WP.getRecents().find(r => r.id === rid);
         if (rec) {
-          WP.state.deck = WP.deepClone(rec.deck);
-          WP.state.activeSlideIndex = 0;
-          WP.pushHistory('Load Recent');
-          bs.classList.add('hidden');
-          WP.renderAll();
+          WP.confirmUnsavedAction('load a recent presentation', () => {
+            WP.state.deck = WP.deepClone(rec.deck);
+            WP.state.activeSlideIndex = 0;
+            WP.pushHistory('Load Recent');
+            WP.setUnsaved(false);
+            bs.classList.add('hidden');
+            WP.renderAll();
+          });
         }
       }
     });
@@ -1288,22 +1339,26 @@
       }
       if (mod && k === 'o') {
         e.preventDefault();
-        pickLocalFile('.pptx,.json', false, async (buf, f) => {
-          try {
-            WP.saveToRecents(WP.state.deck);
-            WP.state.deck = f.name.endsWith('.json') ? JSON.parse(new TextDecoder().decode(buf)) : await WP.importPPTX(buf, f.name);
-            WP.state.activeSlideIndex = 0; WP.state.selectedIds = [];
-            WP.pushHistory('Open File'); WP.renderAll(); WP.toast('Opened ' + f.name);
-          } catch (err) { WP.toast('Open error: ' + err.message); }
+        WP.confirmUnsavedAction('open another presentation', () => {
+          pickLocalFile('.pptx,.json,.webpoint', false, async (buf, f) => {
+            try {
+              WP.saveToRecents(WP.state.deck);
+              WP.state.deck = (f.name.endsWith('.json') || f.name.endsWith('.webpoint')) ? JSON.parse(new TextDecoder().decode(buf)) : await WP.importPPTX(buf, f.name);
+              WP.state.activeSlideIndex = 0; WP.state.selectedIds = [];
+              WP.pushHistory('Open File'); WP.setUnsaved(false); WP.renderAll(); WP.toast('Opened ' + f.name);
+            } catch (err) { WP.toast('Open error: ' + err.message); }
+          });
         });
         return;
       }
       if (mod && k === 'n') {
         e.preventDefault();
-        WP.saveToRecents(WP.state.deck);
-        WP.state.deck = WP.createEmptyDeck('Presentation' + (WP.getRecents().length + 1));
-        WP.state.activeSlideIndex = 0; WP.state.selectedIds = [];
-        WP.pushHistory('New Presentation'); WP.renderAll(); WP.toast('Created new presentation');
+        WP.confirmUnsavedAction('start a new presentation', () => {
+          WP.saveToRecents(WP.state.deck);
+          WP.state.deck = WP.createEmptyDeck('Presentation' + (WP.getRecents().length + 1));
+          WP.state.activeSlideIndex = 0; WP.state.selectedIds = [];
+          WP.pushHistory('New Presentation'); WP.setUnsaved(false); WP.renderAll(); WP.toast('Created new presentation');
+        });
         return;
       }
       if (mod && (k === 'f' || k === 'h')) {

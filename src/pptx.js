@@ -435,6 +435,7 @@
 
     const blob = makeZipBlob(files);
     WP.downloadBlob(blob, (deck.title || 'presentation') + '.pptx');
+    if (WP.setUnsaved) WP.setUnsaved(false);
     WP.toast('Exported real PowerPoint (.pptx) file!');
   };
 
@@ -735,6 +736,7 @@
     entries.forEach((data, name) => outFiles.push({ name, data }));
     const blob = makeZipBlob(outFiles);
     WP.downloadBlob(blob, outName + '.pptx');
+    if (WP.setUnsaved) WP.setUnsaved(false);
     WP.toast('Exported final .pptx preserving original PowerPoint template XML!');
   };
 
@@ -750,6 +752,7 @@
   WP.exportWebPointJSON = function (deck) {
     const blob = new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' });
     WP.downloadBlob(blob, (deck.title || 'presentation') + '.webpoint.json');
+    if (WP.setUnsaved) WP.setUnsaved(false);
     WP.toast('Saved .webpoint.json project file');
   };
 
@@ -790,6 +793,7 @@ document.getElementById('stage').addEventListener('click',()=>go(1));
 fit();show(0);
 <\/script></body></html>`;
     WP.downloadBlob(new Blob([html], { type: 'text/html' }), (deck.title || 'presentation') + '_playable.html');
+    if (WP.setUnsaved) WP.setUnsaved(false);
     WP.toast('Exported standalone offline HTML slideshow!');
   };
 

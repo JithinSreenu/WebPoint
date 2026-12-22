@@ -9,8 +9,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WebPoint Setup")]
 [assembly: AssemblyProduct("WebPoint Installer")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
+[assembly: AssemblyFileVersion("1.1.2.0")]
 
 namespace WebPointSetup
 {
@@ -97,7 +97,7 @@ namespace WebPointSetup
             using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\WebPoint"))
             {
                 key.SetValue("DisplayName", "WebPoint (Offline Presentation Studio)");
-                key.SetValue("DisplayVersion", "1.1.1");
+                key.SetValue("DisplayVersion", "1.1.2");
                 key.SetValue("Publisher", "WebPoint");
                 key.SetValue("DisplayIcon", icoPath);
                 key.SetValue("InstallLocation", InstallDir);
@@ -241,7 +241,7 @@ namespace WebPointSetup
         public SetupForm()
         {
             this.AutoScaleMode = AutoScaleMode.Dpi;
-            this.Text = "WebPoint v1.1.1 Installer (100% Offline)";
+            this.Text = "WebPoint v1.1.2 Installer (100% Offline)";
             this.Size = new Size(476, 368);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -252,7 +252,7 @@ namespace WebPointSetup
 
             var title = new Label
             {
-                Text = "Install WebPoint v1.1.1",
+                Text = "Install WebPoint v1.1.2",
                 Font = new Font("Segoe UI", 16, FontStyle.Bold),
                 ForeColor = Color.FromArgb(240, 125, 94),
                 Location = new Point(24, 18),

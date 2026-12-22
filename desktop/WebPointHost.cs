@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("WebPoint")]
 [assembly: AssemblyProduct("WebPoint — Offline Presentation Studio")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
+[assembly: AssemblyFileVersion("1.1.2.0")]
 
 namespace WebPointDesktop
 {
@@ -130,6 +130,9 @@ namespace WebPointDesktop
         private readonly string openFileArg;
         private FormWindowState prevWindowState = FormWindowState.Maximized;
         private FormBorderStyle prevBorderStyle = FormBorderStyle.Sizable;
+        private bool isUnsaved = false;
+        private bool forceClose = false;
+        private string currentDeckTitle = "Presentation1";
 
         public MainForm(string htmlPath, string openFileArg)
         {
@@ -153,6 +156,41 @@ namespace WebPointDesktop
             this.Controls.Add(this.webView);
 
             this.Load += MainForm_Load;
+            this.FormClosing += MainForm_FormClosing;
+        }
+
+        private async void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (!isUnsaved || forceClose) return;
+            e.Cancel = true;
+            var res = MessageBox.Show(
+                "Do you want to save your changes to \"" + currentDeckTitle + "\" before closing?\n\n" +
+                "• Yes: Export as .pptx and close\n" +
+                "• No: Close without saving\n" +
+                "• Cancel: Keep editing",
+                "WebPoint — Unsaved Changes",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Warning);
+
+            if (res == DialogResult.Yes)
+            {
+                try
+                {
+                    if (webView != null && webView.CoreWebView2 != null)
+                    {
+                        await webView.CoreWebView2.ExecuteScriptAsync("if(window.WP){ WP.exportPPTX(WP.state.deck); }");
+                    }
+                }
+                catch { }
+                var t = new System.Windows.Forms.Timer { Interval = 900 };
+                t.Tick += (ts, te) => { t.Stop(); t.Dispose(); forceClose = true; this.Close(); };
+                t.Start();
+            }
+            else if (res == DialogResult.No)
+            {
+                forceClose = true;
+                this.Close();
+            }
         }
 
         private async void MainForm_Load(object sender, EventArgs e)
@@ -169,6 +207,22 @@ namespace WebPointDesktop
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Settings.AreDevToolsEnabled = true;
+
+            core.WebMessageReceived += (s, ev) =>
+            {
+                try
+                {
+                    string json = ev.WebMessageAsJson ?? "";
+                    if (json.Contains("\"type\":\"unsaved\""))
+                    {
+                        isUnsaved = json.Contains("\"value\":true");
+                        var m = System.Text.RegularExpressions.Regex.Match(json, "\"title\":\"([^\"]*)\"");
+                        if (m.Success) currentDeckTitle = m.Groups[1].Value;
+                        this.Text = currentDeckTitle + (isUnsaved ? " *" : "") + " — WebPoint";
+                    }
+                }
+                catch { }
+            };
 
             core.ContainsFullScreenElementChanged += (s, ev) =>
             {

@@ -2,6 +2,14 @@
 
 All notable changes to **WebPoint** are documented in this file.
 
+## [1.1.2] - 2026-12-23
+### Added
+- **Close Without Saving Warnings**:
+  - Added real-time unsaved-changes tracking (`WP.state.unsavedToFile`, `WP.setUnsaved`, `#save-status` indicator, and `*` dirty marker in native desktop window title) cleared automatically upon saving/exporting `.pptx`, `.webpoint.json`, or standalone `.html`.
+  - Added browser `beforeunload` warning when closing or refreshing a tab with unsaved changes.
+  - Added native PowerPoint-style `FormClosing` dialog (`Yes: Export .pptx & Close` / `No: Close without saving` / `Cancel`) in `WebPoint.exe` via `WebMessageReceived` sync.
+  - Added in-app `WP.confirmUnsavedAction` modal warning before replacing unsaved changes via `Ctrl+N`, `Ctrl+O`, Templates, Recent Decks, or Backstage Open.
+
 ## [1.1.1] - 2026-12-17
 ### Added
 - **Smart Filename Auto-Ordering for Template Image Replacement**: Automatically sorts and arranges bulk-uploaded or dropped images named `image 1, image 2, ...`, `1, 2, 3, ...`, or `run 1, run 2, run 3, ...` into slide order using natural numeric comparison (`WP.compareImageFilenames` / `WP.mapNamedImagesToSlots`).
