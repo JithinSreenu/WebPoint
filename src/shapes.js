@@ -300,6 +300,38 @@
         geom = `<g><path d="${d}" ${common}/><ellipse cx="${cx}" cy="${y0 + ry}" rx="${iw / 2}" ry="${ry}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}"/></g>`;
         break;
       }
+      case 'customBoolean': {
+        const subs = el.boolShapes || [];
+        const op = el.boolOp || 'union';
+        const subSvgs = subs.map((s, si) => {
+          const inner = WP.renderShapeSVG(Object.assign({}, s, { id: `${el.id}_bs${si}`, fillType: 'solid', fillColor: fillAttr === 'none' ? '#4472C4' : fillAttr, strokeWidth: 0 }), s.w, s.h, uidSuffix + '_' + si);
+          const innerBody = inner.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+          return `<g transform="translate(${s.lx},${s.ly})">${innerBody}</g>`;
+        });
+        const maskWhite = subs.map((s, si) => {
+          const inner = WP.renderShapeSVG(Object.assign({}, s, { id: `${el.id}_mw${si}`, fillType: 'solid', fillColor: '#FFFFFF', strokeWidth: 0 }), s.w, s.h, 'mw' + si);
+          return `<g transform="translate(${s.lx},${s.ly})">${inner.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`;
+        });
+        const maskBlack = subs.map((s, si) => {
+          const inner = WP.renderShapeSVG(Object.assign({}, s, { id: `${el.id}_mb${si}`, fillType: 'solid', fillColor: '#000000', strokeWidth: 0 }), s.w, s.h, 'mb' + si);
+          return `<g transform="translate(${s.lx},${s.ly})">${inner.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`;
+        });
+        const mid = `bm_${el.id}_${uidSuffix}`;
+        if (op === 'subtract' && subs.length >= 2) {
+          defs += `<mask id="${mid}"><rect x="0" y="0" width="${w}" height="${h}" fill="white"/>${maskBlack.slice(1).join('')}</mask>`;
+          geom = `<g mask="url(#${mid})">${subSvgs[0]}</g>`;
+        } else if (op === 'intersect' && subs.length >= 2) {
+          defs += `<mask id="${mid}"><rect x="0" y="0" width="${w}" height="${h}" fill="black"/>${maskWhite[1]}</mask>`;
+          geom = `<g mask="url(#${mid})">${subSvgs[0]}</g>`;
+        } else if (op === 'combine' && subs.length >= 2) {
+          defs += `<mask id="${mid}_a"><rect x="0" y="0" width="${w}" height="${h}" fill="white"/>${maskBlack[1]}</mask>`
+            + `<mask id="${mid}_b"><rect x="0" y="0" width="${w}" height="${h}" fill="white"/>${maskBlack[0]}</mask>`;
+          geom = `<g mask="url(#${mid}_a)">${subSvgs[0]}</g><g mask="url(#${mid}_b)">${subSvgs[1]}</g>`;
+        } else {
+          geom = `<g>${subSvgs.join('')}</g>`;
+        }
+        break;
+      }
       default:
         geom = `<rect x="${x0}" y="${y0}" width="${iw}" height="${ih}" ${common}/>`;
     }

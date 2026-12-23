@@ -209,14 +209,80 @@
 
   const PRST_TO_SHAPE = Object.fromEntries(Object.entries(SHAPE_TO_PRST).map(([k, v]) => [v, k]));
 
-  // --- Export Deck to Real OpenXML .pptx ---
-  WP.exportPPTX = function (deck) {
+  WP.makeZipBlob = makeZipBlob;
+
+  function buildChartXml(el, theme) {
+    const cats = el.categories || ['Q1', 'Q2', 'Q3', 'Q4'];
+    const series = el.series && el.series.length ? el.series : [{ name: 'Series 1', color: '#4472C4', values: [10, 20, 15, 28] }];
+    const type = el.chartType || 'column';
+
+    const serXml = series.map((s, si) => {
+      const col = hex6(s.color || (theme.palette && theme.palette[si % theme.palette.length]) || '4472C4', '4472C4');
+      const catPts = cats.map((c, ci) => `<c:pt idx="${ci}"><c:v>${xmlEsc(c)}</c:v></c:pt>`).join('');
+      const valPts = cats.map((_, ci) => `<c:pt idx="${ci}"><c:v>${Number(s.values[ci]) || 0}</c:v></c:pt>`).join('');
+      const serData = type === 'scatter'
+        ? `<c:xVal><c:numRef><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${cats.length}"/>${cats.map((_, ci) => `<c:pt idx="${ci}"><c:v>${ci + 1}</c:v></c:pt>`).join('')}</c:numCache></c:numRef></c:xVal><c:yVal><c:numRef><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${cats.length}"/>${valPts}</c:numCache></c:numRef></c:yVal>`
+        : `<c:cat><c:strRef><c:strCache><c:ptCount val="${cats.length}"/>${catPts}</c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${cats.length}"/>${valPts}</c:numCache></c:numRef></c:val>`;
+      return `<c:ser><c:idx val="${si}"/><c:order val="${si}"/><c:tx><c:v>${xmlEsc(s.name || 'Series')}</c:v></c:tx><c:spPr><a:solidFill><a:srgbClr val="${col}"/></a:solidFill></c:spPr>${serData}</c:ser>`;
+    }).join('');
+
+    let plotNode = '';
+    let axesXml = '';
+    if (type === 'pie') {
+      plotNode = `<c:pieChart><c:varyColors val="1"/>${serXml}</c:pieChart>`;
+    } else if (type === 'doughnut') {
+      plotNode = `<c:doughnutChart><c:varyColors val="1"/>${serXml}<c:holeSize val="50"/></c:doughnutChart>`;
+    } else if (type === 'line') {
+      plotNode = `<c:lineChart><c:grouping val="standard"/>${serXml}<c:axId val="1"/><c:axId val="2"/></c:lineChart>`;
+      axesXml = `<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>`;
+    } else if (type === 'area') {
+      plotNode = `<c:areaChart><c:grouping val="standard"/>${serXml}<c:axId val="1"/><c:axId val="2"/></c:areaChart>`;
+      axesXml = `<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>`;
+    } else if (type === 'scatter') {
+      plotNode = `<c:scatterChart><c:scatterStyle val="lineMarker"/>${serXml}<c:axId val="1"/><c:axId val="2"/></c:scatterChart>`;
+      axesXml = `<c:valAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="2"/></c:valAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>`;
+    } else {
+      const dir = type === 'bar' ? 'bar' : 'col';
+      plotNode = `<c:barChart><c:barDir val="${dir}"/><c:grouping val="clustered"/>${serXml}<c:axId val="1"/><c:axId val="2"/></c:barChart>`;
+      axesXml = `<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${dir === 'bar' ? 'l' : 'b'}"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${dir === 'bar' ? 'b' : 'l'}"/><c:crossAx val="1"/></c:valAx>`;
+    }
+
+    const titleXml = el.title ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>${xmlEsc(el.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : '<c:autoTitleDeleted val="1"/>';
+    const legXml = el.showLegend !== false ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : '';
+
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>${titleXml}<c:plotArea><c:layout/>${plotNode}${axesXml}</c:plotArea>${legXml}<c:plotVisOnly val="1"/></c:chart>
+</c:chartSpace>`;
+  }
+
+  function buildTimingXml(animations, elIdToNum) {
+    if (!animations || !animations.length) return '';
+    let cId = 3;
+    const parNodes = animations.map(a => {
+      const spid = elIdToNum[a.elementId];
+      if (!spid) return '';
+      const durMs = Math.max(200, Math.round((a.duration || 0.6) * 1000));
+      const nodeType = a.trigger === 'withPrev' ? 'withEffect' : a.trigger === 'afterPrev' ? 'afterEffect' : 'clickEffect';
+      const presetClass = a.category === 'exit' ? 'exit' : a.category === 'emphasis' ? 'emph' : a.category === 'motion' ? 'path' : 'entr';
+      const filterMap = { fade: 'fade', fadeOut: 'fade', wipe: 'wipe(right)', zoom: 'wheel(1)', flyIn: 'fly(fromBottom)', flyOut: 'fly(fromBottom)' };
+      const filt = filterMap[a.effect] || 'fade';
+      const p1 = cId++, p2 = cId++, p3 = cId++, p4 = cId++;
+      return `<p:par><p:cTn id="${p1}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${p2}" presetID="10" presetClass="${presetClass}" presetSubtype="0" fill="hold" nodeType="${nodeType}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="${p3}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${a.category === 'exit' ? 'hidden' : 'visible'}"/></p:to></p:set><p:animEffect transition="${a.category === 'exit' ? 'out' : 'in'}" filter="${filt}"><p:cBhvr><p:cTn id="${p4}" dur="${durMs}"/><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:par></p:childTnLst></p:par>`;
+    }).filter(Boolean).join('');
+    if (!parNodes) return '';
+    return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${parNodes}</p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
+  }
+
+  // --- Export Deck to Real OpenXML .pptx Blob (Charts, Tables, Images, Shapes, Notes, Animations) ---
+  WP.buildPPTXBlob = function (deck) {
     const EMU = 9525;
     const cx = Math.round(deck.master.width * EMU);
     const cy = Math.round(deck.master.height * EMU);
     const files = [];
     const mediaFiles = [];
     let mediaCounter = 1;
+    let chartCounter = 1;
     const contentTypesOverrides = [
       '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>',
       '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.slideMaster+xml"/>',
@@ -244,6 +310,7 @@
       ];
       let relCounter = 2;
       let spTreeXml = '';
+      const elIdToNum = {};
 
       // Background
       let bgHex = hex6(theme.bg, 'FFFFFF');
@@ -255,9 +322,25 @@
       slide.elements.forEach((el, eIdx) => {
         if (el.visible === false) return;
         const idNum = eIdx + 2;
+        elIdToNum[el.id] = idNum;
         const x = Math.round(el.x * EMU), y = Math.round(el.y * EMU);
         const w = Math.max(EMU, Math.round(el.w * EMU)), h = Math.max(EMU, Math.round(el.h * EMU));
         const rot = Math.round((el.rotation || 0) * 60000);
+
+        if (el.type === 'chart') {
+          const cNum = chartCounter++;
+          const cPath = `ppt/charts/chart${cNum}.xml`;
+          const rId = `rId${relCounter++}`;
+          slideRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${cNum}.xml"/>`);
+          contentTypesOverrides.push(`<Override PartName="/${cPath}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`);
+          files.push({ name: cPath, data: buildChartXml(el, theme) });
+          spTreeXml += `<p:graphicFrame>
+            <p:nvGraphicFramePr><p:cNvPr id="${idNum}" name="${xmlEsc(el.name || 'Chart')}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+            <p:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></p:xfrm>
+            <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${rId}"/></a:graphicData></a:graphic>
+          </p:graphicFrame>`;
+          return;
+        }
 
         if (el.type === 'image' && el.src) {
           const parsed = dataUrlToBytes(el.src);
@@ -350,6 +433,7 @@
         name: `ppt/slides/_rels/slide${sNum}.xml.rels`,
         data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${slideRels.join('')}</Relationships>`
       });
+      const timingXml = buildTimingXml(slide.animations, elIdToNum);
       files.push({
         name: `ppt/slides/slide${sNum}.xml`,
         data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -363,6 +447,7 @@
     </p:spTree>
   </p:cSld>
   <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+  ${timingXml}
 </p:sld>`
       });
     });
@@ -433,7 +518,11 @@
       data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="WebPointTheme"><a:themeElements><a:clrScheme name="WebPoint"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3864"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="${hex6(theme.accent, 'C43E1C')}"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="WebPoint"><a:majorFont><a:latin typeface="Segoe UI"/></a:majorFont><a:minorFont><a:latin typeface="Segoe UI"/></a:minorFont></a:fontScheme><a:fmtScheme name="WebPoint"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`
     });
 
-    const blob = makeZipBlob(files);
+    return makeZipBlob(files);
+  };
+
+  WP.exportPPTX = function (deck) {
+    const blob = WP.buildPPTXBlob(deck);
     WP.downloadBlob(blob, (deck.title || 'presentation') + '.pptx');
     if (WP.setUnsaved) WP.setUnsaved(false);
     WP.toast('Exported real PowerPoint (.pptx) file!');
@@ -659,11 +748,57 @@
               }
             }
           } else if (ln === 'graphicFrame') {
+            const xfrm = node.getElementsByTagNameNS('*', 'xfrm')[0];
+            const off = xfrm?.getElementsByTagNameNS('*', 'off')[0];
+            const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
+            const gx = Math.round(parseInt(off?.getAttribute('x') || '800000', 10) / EMU);
+            const gy = Math.round(parseInt(off?.getAttribute('y') || '1200000', 10) / EMU);
+            const gw = Math.max(120, Math.round(parseInt(ext?.getAttribute('cx') || '6000000', 10) / EMU));
+            const gh = Math.max(60, Math.round(parseInt(ext?.getAttribute('cy') || '3000000', 10) / EMU));
+
+            const chartRef = node.getElementsByTagNameNS('*', 'chart')[0];
+            if (chartRef) {
+              const rId = chartRef.getAttribute('r:id') || chartRef.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+              const target = sRels[rId];
+              if (target) {
+                const cPath = target.startsWith('../') ? 'ppt/' + target.slice(3) : 'ppt/slides/' + target;
+                const cDoc = getXml(cPath);
+                if (cDoc) {
+                  let chartType = 'column';
+                  if (cDoc.getElementsByTagNameNS('*', 'pieChart').length) chartType = 'pie';
+                  else if (cDoc.getElementsByTagNameNS('*', 'doughnutChart').length) chartType = 'doughnut';
+                  else if (cDoc.getElementsByTagNameNS('*', 'lineChart').length) chartType = 'line';
+                  else if (cDoc.getElementsByTagNameNS('*', 'areaChart').length) chartType = 'area';
+                  else if (cDoc.getElementsByTagNameNS('*', 'scatterChart').length) chartType = 'scatter';
+                  else if (cDoc.getElementsByTagNameNS('*', 'barChart')[0]?.getElementsByTagNameNS('*', 'barDir')[0]?.getAttribute('val') === 'bar') chartType = 'bar';
+
+                  const cTitle = Array.from(cDoc.getElementsByTagNameNS('*', 'title')[0]?.getElementsByTagNameNS('*', 't') || []).map(t => t.textContent).join(' ').trim();
+                  const serNodes = Array.from(cDoc.getElementsByTagNameNS('*', 'ser'));
+                  let categories = [];
+                  const series = serNodes.map((sn, si) => {
+                    const sName = sn.getElementsByTagNameNS('*', 'tx')[0]?.getElementsByTagNameNS('*', 'v')[0]?.textContent || ('Series ' + (si + 1));
+                    const sCol = resolveClr(sn.getElementsByTagNameNS('*', 'spPr')[0]) || '#4472C4';
+                    if (si === 0) {
+                      const catPts = Array.from(sn.getElementsByTagNameNS('*', 'cat')[0]?.getElementsByTagNameNS('*', 'pt') || []);
+                      categories = catPts.map(pt => pt.getElementsByTagNameNS('*', 'v')[0]?.textContent || '');
+                    }
+                    const valPts = Array.from((sn.getElementsByTagNameNS('*', 'val')[0] || sn.getElementsByTagNameNS('*', 'yVal')[0])?.getElementsByTagNameNS('*', 'pt') || []);
+                    const values = valPts.map(pt => parseFloat(pt.getElementsByTagNameNS('*', 'v')[0]?.textContent || '0') || 0);
+                    return { name: sName, color: sCol, values };
+                  });
+                  if (!categories.length && series[0]) categories = series[0].values.map((_, i) => 'Item ' + (i + 1));
+                  if (series.length) {
+                    slide.elements.push(WP.defaultElement({
+                      type: 'chart', name: 'Imported Chart', chartType, title: cTitle,
+                      x: gx, y: gy, w: gw, h: gh, categories, series, showLegend: true, showValues: true
+                    }));
+                  }
+                }
+              }
+            }
+
             const tbl = node.getElementsByTagNameNS('*', 'tbl')[0];
             if (tbl) {
-              const xfrm = node.getElementsByTagNameNS('*', 'xfrm')[0];
-              const off = xfrm?.getElementsByTagNameNS('*', 'off')[0];
-              const ext = xfrm?.getElementsByTagNameNS('*', 'ext')[0];
               const trs = Array.from(tbl.getElementsByTagNameNS('*', 'tr'));
               const cells = trs.map(tr => Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc => {
                 const txt = Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join(' ');
@@ -674,10 +809,7 @@
               if (cells.length) {
                 slide.elements.push(WP.defaultElement({
                   type: 'table', name: 'Imported Table',
-                  x: Math.round(parseInt(off?.getAttribute('x') || '800000', 10) / EMU),
-                  y: Math.round(parseInt(off?.getAttribute('y') || '1200000', 10) / EMU),
-                  w: Math.max(120, Math.round(parseInt(ext?.getAttribute('cx') || '6000000', 10) / EMU)),
-                  h: Math.max(60, Math.round(parseInt(ext?.getAttribute('cy') || '3000000', 10) / EMU)),
+                  x: gx, y: gy, w: gw, h: gh,
                   cells, headerRow: true, bandedRows: true, fontSize: 16
                 }));
               }

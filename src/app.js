@@ -507,6 +507,36 @@
         break;
       case 'headerFooterModal': openHeaderFooterModal(); break;
       case 'hyperlinkModal': openHyperlinkModal(); break;
+      case 'toggleCropMode':
+        if (sel0?.type === 'image') { WP.state.cropMode = !WP.state.cropMode; WP.renderAll(); }
+        break;
+      case 'resetCrop':
+        if (sel0?.type === 'image') {
+          sel.forEach(el => { if (el.type === 'image') el.crop = { top: 0, right: 0, bottom: 0, left: 0 }; });
+          WP.state.cropMode = false;
+          WP.pushHistory('Reset Crop'); WP.renderAll();
+        }
+        break;
+      case 'mergeShapesMenu': {
+        const shapes = sel.filter(e => e.type === 'shape');
+        if (shapes.length < 2) { WP.toast('Select at least 2 shapes to merge'); break; }
+        const body = WP.openModal('Merge Shapes', `
+          <p style="font-size:12px;color:var(--fg-secondary);margin-bottom:10px">Choose a boolean operation for the ${shapes.length} selected shapes (first selected shape sets the base style &amp; subtract base):</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button class="btn-secondary" data-merge-op="union">Union (Combine Outline)</button>
+            <button class="btn-secondary" data-merge-op="combine">Combine (XOR Overlap)</button>
+            <button class="btn-secondary" data-merge-op="intersect">Intersect (Overlap Only)</button>
+            <button class="btn-secondary" data-merge-op="subtract">Subtract (Cut Out Top Shapes)</button>
+          </div>
+        `, '<button class="btn-secondary" id="modal-close-btn">Cancel</button>');
+        body.onclick = (ev) => {
+          const btn = ev.target.closest('[data-merge-op]');
+          if (!btn) return;
+          WP.mergeSelectedShapes(btn.dataset.mergeOp);
+          WP.closeModal();
+        };
+        break;
+      }
       case 'uploadPptxTpl': WP.openUploadTemplateWizard(); break;
       case 'csvToImage': WP.openCsvToImageModal(); break;
       case 'textToSmartArt': {
@@ -699,7 +729,114 @@
     };
   };
 
-  WP.openFileFromBase64 = async function (fileName, b64) {
+  WP.mergeSelectedShapes = function (op) {
+    const slide = WP.getActiveSlide();
+    const shapes = WP.getSelectedElements().filter(e => e.type === 'shape');
+    if (!slide || shapes.length < 2) { WP.toast('Select at least 2 shapes to merge'); return null; }
+    const minX = Math.min(...shapes.map(s => s.x));
+    const minY = Math.min(...shapes.map(s => s.y));
+    const maxX = Math.max(...shapes.map(s => s.x + s.w));
+    const maxY = Math.max(...shapes.map(s => s.y + s.h));
+    const base = shapes[0];
+    const boolShapes = shapes.map(s => ({
+      shapeType: s.shapeType || 'rect',
+      lx: s.x - minX, ly: s.y - minY, w: s.w, h: s.h,
+      adj: s.adj, rotation: s.rotation || 0
+    }));
+    const merged = WP.defaultElement({
+      type: 'shape', shapeType: 'customBoolean', boolOp: op || 'union', boolShapes,
+      name: 'Merged Shape (' + (op || 'union') + ')',
+      x: minX, y: minY, w: Math.max(10, maxX - minX), h: Math.max(10, maxY - minY),
+      fillType: base.fillType || 'solid', fillColor: base.fillColor || '#4472c4',
+      strokeColor: base.strokeColor || '#2f528f', strokeWidth: base.strokeWidth ?? 1,
+      html: base.html || ''
+    });
+    const ids = new Set(shapes.map(s => s.id));
+    const firstIdx = slide.elements.findIndex(e => ids.has(e.id));
+    slide.elements = slide.elements.filter(e => !ids.has(e.id));
+    slide.elements.splice(Math.max(0, firstIdx), 0, merged);
+    WP.state.selectedIds = [merged.id];
+    WP.pushHistory('Merge Shapes (' + op + ')');
+    WP.renderAll();
+    return merged;
+  };
+
+  WP.onNativeSaved = function (savedPath) {
+    if (savedPath) WP.state.nativeFilePath = savedPath;
+    WP.setUnsaved(false);
+    const shortName = savedPath ? savedPath.split(/[\\/]/).pop() : ((WP.state.deck?.title || 'presentation') + '.pptx');
+    WP.toast('Saved directly to ' + shortName);
+  };
+
+  WP.saveDeckSmart = async function (deck, preferFormat = null) {
+    const d = deck || WP.state.deck;
+    const isJsonNative = WP.state.nativeFilePath && /\.(json|webpoint)$/i.test(WP.state.nativeFilePath);
+    const fmt = preferFormat || (isJsonNative ? 'json' : 'pptx');
+    const jsonStr = JSON.stringify(d, null, 2);
+
+    // 1. Desktop WebView2 native save-back / SaveFileDialog
+    if (window.chrome && window.chrome.webview && window.chrome.webview.postMessage) {
+      const pptxBlob = await WP.buildPPTXBlob(d);
+      const pptxBuf = new Uint8Array(await pptxBlob.arrayBuffer());
+      let binPptx = '';
+      for (let i = 0; i < pptxBuf.length; i++) binPptx += String.fromCharCode(pptxBuf[i]);
+      const jsonBytes = new TextEncoder().encode(jsonStr);
+      let binJson = '';
+      for (let i = 0; i < jsonBytes.length; i++) binJson += String.fromCharCode(jsonBytes[i]);
+      window.chrome.webview.postMessage(JSON.stringify({
+        type: 'saveFile',
+        path: WP.state.nativeFilePath || '',
+        preferFormat: fmt,
+        suggestedName: (d.title || 'presentation') + (fmt === 'json' ? '.webpoint.json' : '.pptx'),
+        b64Pptx: btoa(binPptx),
+        b64Json: btoa(binJson)
+      }));
+      return true;
+    }
+
+    // 2. Modern Browser File System Access API (when permitted)
+    try {
+      if (WP.state.fileHandle && WP.state.fileHandle.createWritable) {
+        const writable = await WP.state.fileHandle.createWritable();
+        if (/\.pptx$/i.test(WP.state.fileHandle.name || '')) {
+          await writable.write(await WP.buildPPTXBlob(d));
+        } else {
+          await writable.write(jsonStr);
+        }
+        await writable.close();
+        WP.onNativeSaved(WP.state.fileHandle.name);
+        return true;
+      }
+      if (window.showSaveFilePicker && location.protocol !== 'file:') {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: (d.title || 'presentation') + '.pptx',
+          types: [
+            { description: 'PowerPoint Presentation', accept: { 'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'] } },
+            { description: 'WebPoint Project', accept: { 'application/json': ['.webpoint.json', '.json'] } }
+          ]
+        });
+        WP.state.fileHandle = handle;
+        const writable = await handle.createWritable();
+        if (/\.pptx$/i.test(handle.name)) await writable.write(await WP.buildPPTXBlob(d));
+        else await writable.write(jsonStr);
+        await writable.close();
+        WP.onNativeSaved(handle.name);
+        return true;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+    }
+
+    // 3. Offline Download fallback
+    if (fmt === 'pptx' && WP.state.nativeFilePath) {
+      await WP.exportPPTX(d);
+    } else {
+      WP.exportWebPointJSON(d);
+    }
+    return true;
+  };
+
+  WP.openFileFromBase64 = async function (fileName, b64, nativePath = null) {
     try {
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
@@ -710,6 +847,8 @@
       } else {
         WP.state.deck = await WP.importPPTX(bytes.buffer, fileName);
       }
+      WP.state.nativeFilePath = nativePath || null;
+      WP.state.fileHandle = null;
       WP.state.activeSlideIndex = 0;
       WP.state.selectedIds = [];
       WP.pushHistory('Open File');
@@ -755,7 +894,7 @@
     });
     document.getElementById('btn-undo').onclick = () => { if (WP.undo()) WP.renderAll(); };
     document.getElementById('btn-redo').onclick = () => { if (WP.redo()) WP.renderAll(); };
-    document.getElementById('btn-save-quick').onclick = () => WP.exportWebPointJSON(WP.state.deck);
+    document.getElementById('btn-save-quick').onclick = () => WP.saveDeckSmart(WP.state.deck);
     document.getElementById('btn-export-pptx-quick').onclick = () => WP.exportPPTX(WP.state.deck);
     document.getElementById('btn-present-quick').onclick = () => WP.startSlideShow({ startCurrent: false });
     document.getElementById('btn-dark-toggle').onclick = () => handleAction('toggleDarkMode');
@@ -934,6 +1073,16 @@
         const val = numProps.includes(prop) ? parseFloat(t.value) : t.value;
         sel.forEach(el => { el[prop] = val; });
         WP.pushHistory('Format ' + prop); WP.renderAll();
+      } else if (t.dataset.crop && sel[0]?.type === 'image') {
+        const edge = t.dataset.crop;
+        const val = Math.max(0, Math.min(45, parseFloat(t.value) || 0));
+        sel.forEach(el => {
+          if (el.type === 'image') {
+            el.crop = Object.assign({ top: 0, right: 0, bottom: 0, left: 0 }, el.crop || {});
+            el.crop[edge] = val;
+          }
+        });
+        WP.pushHistory('Crop Image'); WP.renderAll();
       } else if (t.id === 'fp-shadow' && sel[0]) {
         sel.forEach(el => { el.shadow = Object.assign({}, el.shadow, { enabled: t.checked }); });
         WP.pushHistory('Shadow'); WP.renderAll();
@@ -1332,7 +1481,7 @@
         e.preventDefault(); WP.openBackstage(); return;
       }
       if (mod && k === 's' && !e.shiftKey) {
-        e.preventDefault(); WP.exportWebPointJSON(WP.state.deck); return;
+        e.preventDefault(); WP.saveDeckSmart(WP.state.deck); return;
       }
       if (mod && k === 'p') {
         e.preventDefault(); WP.printDeck(WP.state.deck); return;

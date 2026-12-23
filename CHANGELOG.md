@@ -2,6 +2,19 @@
 
 All notable changes to **WebPoint** are documented in this file.
 
+## [1.2.0] - 2026-12-23
+### Added
+- **Native OpenXML Chart & Animation Timing Export/Import**:
+  - Real `ppt/charts/chartX.xml` + `<p:graphicFrame>` export for bar/column, line, area, pie, doughnut, and scatter charts (readable in Microsoft PowerPoint) plus `<c:chart>` OpenXML round-trip import into editable WebPoint charts.
+  - Slide-level OpenXML `<p:timing>` animation XML generation inside exported `.pptx` slides, plus reusable `WP.makeZipBlob` and `WP.buildPPTXBlob` helpers.
+- **Interactive Picture Crop & Shape Merge (Boolean Operations)**:
+  - Dedicated Crop Mode (`toggleCropMode`) with live drag crop handles (`N`, `S`, `W`, `E`), Format Pane crop sliders (`top`/`bottom`/`left`/`right` percentages), `Reset Crop`, and CSS `inset(...)` clipping.
+  - PowerPoint-style **Merge Shapes** modal (`Union`, `Combine` XOR, `Intersect`, `Subtract`) generating vector `customBoolean` SVG mask shapes via `WP.mergeSelectedShapes`.
+- **CSV / TXT `{{token}}` Text Placeholders & Batch Multi-Deck ZIP Export**:
+  - Automatic detection of `{{token}}` placeholders in Template Wizard (`WP.scanDeckTextTokens`), per-token fill inputs + 1-click CSV row import in Template Run Dialog (`WP.replaceTextTokensInDeck`), and batch 1-click **Batch CSV → ZIP** multi-deck `.pptx` generator (`WP.generateBatchZipFromRows`).
+- **Native Direct Save-Back (`Ctrl+S` / Quick Save)**:
+  - Tracks opened file paths (`WP.state.nativeFilePath` / `currentFilePath`) in `WebPoint.exe` via `WebMessageReceived` so `Ctrl+S` saves `.pptx` or `.webpoint.json` directly back in-place or via native `SaveFileDialog`, with browser File System Access API (`window.showSaveFilePicker`) support and safe close-after-save handling.
+
 ## [1.1.2] - 2026-12-23
 ### Added
 - **Close Without Saving Warnings**:

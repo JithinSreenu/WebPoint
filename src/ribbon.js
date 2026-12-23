@@ -699,9 +699,12 @@
           <button class="rib-btn ${sel0.shadow?.enabled ? 'active' : ''}" data-act="toggleShadow">Drop Shadow</button>
           <button class="rib-btn ${sel0.glow?.enabled ? 'active' : ''}" data-act="toggleGlow">Glow</button>
           <button class="rib-btn" data-act="eyedropperFill" title="Sample screen color (Eyedropper)">💉 Eyedropper</button>
-          ${hasImg ? `<label class="rib-btn">Mask <select class="rib-select" id="img-mask-sel">
+          ${hasImg ? `<button class="rib-btn ${WP.state.cropMode ? 'active' : ''}" data-act="toggleCropMode" title="Drag black edge handles to crop">✂ Crop</button>
+            <button class="rib-btn" data-act="resetCrop" title="Reset crop edges">↺ Reset Crop</button>
+            <label class="rib-btn">Mask <select class="rib-select" id="img-mask-sel">
             ${['none','roundRect','circle','diamond','hexagon','star5','triangle'].map(m => `<option value="${m}" ${sel0.imageMask === m ? 'selected' : ''}>${m}</option>`).join('')}
           </select></label>` : ''}
+          ${sel.filter(s => s.type === 'shape').length >= 2 ? `<button class="rib-btn" data-act="mergeShapesMenu" title="Combine 2+ selected shapes (Union/Combine/Intersect/Subtract)">◩ Merge Shapes ▾</button>` : ''}
           <button class="rib-btn" data-act="openFormatPane">⚙ Full Format Pane</button>
         </div><div class="ribbon-group-label">Effects & Crop</div></div>
         <div class="ribbon-group"><div class="ribbon-group-body">
@@ -813,6 +816,12 @@
             <option value="star5" ${el.imageMask === 'star5' ? 'selected' : ''}>5-Point Star</option>
             <option value="triangle" ${el.imageMask === 'triangle' ? 'selected' : ''}>Triangle</option>
           </select></div>
+          <div class="prop-grid-2">
+            <div class="prop-field"><label>Crop Top (${el.crop?.top || 0}%)</label><input type="range" min="0" max="45" data-crop="top" value="${el.crop?.top || 0}"></div>
+            <div class="prop-field"><label>Crop Bottom (${el.crop?.bottom || 0}%)</label><input type="range" min="0" max="45" data-crop="bottom" value="${el.crop?.bottom || 0}"></div>
+            <div class="prop-field"><label>Crop Left (${el.crop?.left || 0}%)</label><input type="range" min="0" max="45" data-crop="left" value="${el.crop?.left || 0}"></div>
+            <div class="prop-field"><label>Crop Right (${el.crop?.right || 0}%)</label><input type="range" min="0" max="45" data-crop="right" value="${el.crop?.right || 0}"></div>
+          </div>
           <div class="prop-field"><label>Fit</label><select data-prop="objectFit"><option value="cover" ${el.objectFit === 'cover' ? 'selected' : ''}>Fill / Cover</option><option value="contain" ${el.objectFit === 'contain' ? 'selected' : ''}>Contain</option></select></div>
           <div class="prop-field"><label>Brightness (${el.brightness || 100}%)</label><input type="range" min="30" max="200" data-prop="brightness" value="${el.brightness || 100}"></div>
           <div class="prop-field"><label>Contrast (${el.contrast || 100}%)</label><input type="range" min="30" max="200" data-prop="contrast" value="${el.contrast || 100}"></div>

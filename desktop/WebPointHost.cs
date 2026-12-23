@@ -11,8 +11,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("WebPoint")]
 [assembly: AssemblyProduct("WebPoint — Offline Presentation Studio")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace WebPointDesktop
 {
@@ -132,7 +132,9 @@ namespace WebPointDesktop
         private FormBorderStyle prevBorderStyle = FormBorderStyle.Sizable;
         private bool isUnsaved = false;
         private bool forceClose = false;
+        private bool closeAfterSave = false;
         private string currentDeckTitle = "Presentation1";
+        private string currentFilePath = null;
 
         public MainForm(string htmlPath, string openFileArg)
         {
@@ -174,17 +176,24 @@ namespace WebPointDesktop
 
             if (res == DialogResult.Yes)
             {
+                closeAfterSave = true;
                 try
                 {
                     if (webView != null && webView.CoreWebView2 != null)
                     {
-                        await webView.CoreWebView2.ExecuteScriptAsync("if(window.WP){ WP.exportPPTX(WP.state.deck); }");
+                        await webView.CoreWebView2.ExecuteScriptAsync("if(window.WP){ WP.saveDeckSmart ? WP.saveDeckSmart(WP.state.deck) : WP.exportPPTX(WP.state.deck); }");
+                    }
+                    else
+                    {
+                        forceClose = true;
+                        this.Close();
                     }
                 }
-                catch { }
-                var t = new System.Windows.Forms.Timer { Interval = 900 };
-                t.Tick += (ts, te) => { t.Stop(); t.Dispose(); forceClose = true; this.Close(); };
-                t.Start();
+                catch
+                {
+                    forceClose = true;
+                    this.Close();
+                }
             }
             else if (res == DialogResult.No)
             {
@@ -216,12 +225,60 @@ namespace WebPointDesktop
                     if (json.Contains("\"type\":\"unsaved\""))
                     {
                         isUnsaved = json.Contains("\"value\":true");
-                        var m = System.Text.RegularExpressions.Regex.Match(json, "\"title\":\"([^\"]*)\"");
-                        if (m.Success) currentDeckTitle = m.Groups[1].Value;
+                        string tVal = ExtractJsonField(json, "title");
+                        if (!string.IsNullOrEmpty(tVal)) currentDeckTitle = tVal;
                         this.Text = currentDeckTitle + (isUnsaved ? " *" : "") + " — WebPoint";
                     }
+                    else if (json.Contains("\"type\":\"saveFile\""))
+                    {
+                        string reqPath = ExtractJsonField(json, "path");
+                        string preferFmt = ExtractJsonField(json, "preferFormat");
+                        string suggested = ExtractJsonField(json, "suggestedName");
+                        string b64Pptx = ExtractJsonField(json, "b64Pptx");
+                        string b64Json = ExtractJsonField(json, "b64Json");
+                        string targetPath = !string.IsNullOrEmpty(reqPath) ? reqPath : currentFilePath;
+
+                        if (string.IsNullOrEmpty(targetPath))
+                        {
+                            using (var dlg = new SaveFileDialog())
+                            {
+                                dlg.Title = "Save Presentation";
+                                dlg.Filter = "PowerPoint Presentation (*.pptx)|*.pptx|WebPoint Project (*.webpoint.json)|*.webpoint.json";
+                                dlg.FilterIndex = (preferFmt == "json") ? 2 : 1;
+                                dlg.FileName = string.IsNullOrEmpty(suggested) ? "presentation.pptx" : suggested;
+                                if (dlg.ShowDialog(this) != DialogResult.OK)
+                                {
+                                    closeAfterSave = false;
+                                    return;
+                                }
+                                targetPath = dlg.FileName;
+                            }
+                        }
+
+                        bool writeJson = targetPath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                                      || targetPath.EndsWith(".webpoint", StringComparison.OrdinalIgnoreCase);
+                        string payloadB64 = writeJson ? b64Json : b64Pptx;
+                        if (string.IsNullOrEmpty(payloadB64)) return;
+
+                        File.WriteAllBytes(targetPath, Convert.FromBase64String(payloadB64));
+                        currentFilePath = targetPath;
+                        isUnsaved = false;
+                        currentDeckTitle = Path.GetFileNameWithoutExtension(targetPath);
+                        this.Text = currentDeckTitle + " — WebPoint";
+                        string jsEscPath = targetPath.Replace("\\", "\\\\").Replace("'", "\\'");
+                        core.ExecuteScriptAsync("if(window.WP && WP.onNativeSaved){ WP.onNativeSaved('" + jsEscPath + "'); }");
+                        if (closeAfterSave)
+                        {
+                            closeAfterSave = false;
+                            forceClose = true;
+                            this.BeginInvoke(new Action(() => this.Close()));
+                        }
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Save failed: " + ex.Message, "WebPoint", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             };
 
             core.ContainsFullScreenElementChanged += (s, ev) =>
@@ -246,15 +303,48 @@ namespace WebPointDesktop
                 {
                     openedOnce = true;
                     string file = openFileArg;
+                    currentFilePath = file;
                     byte[] bytes = File.ReadAllBytes(file);
                     string b64 = Convert.ToBase64String(bytes);
                     string name = Path.GetFileName(file).Replace("\\", "\\\\").Replace("'", "\\'");
-                    string js = "if(window.WP && WP.openFileFromBase64){ WP.openFileFromBase64('" + name + "', '" + b64 + "'); }";
+                    string fullEsc = file.Replace("\\", "\\\\").Replace("'", "\\'");
+                    string js = "if(window.WP && WP.openFileFromBase64){ WP.openFileFromBase64('" + name + "', '" + b64 + "', '" + fullEsc + "'); }";
                     await core.ExecuteScriptAsync(js);
                 }
             };
 
             core.Navigate(new Uri(htmlPath).AbsoluteUri);
+        }
+
+        private static string ExtractJsonField(string json, string key)
+        {
+            string marker = "\"" + key + "\":\"";
+            int idx = json.IndexOf(marker, StringComparison.Ordinal);
+            if (idx < 0) return "";
+            int start = idx + marker.Length;
+            var sb = new StringBuilder();
+            for (int i = start; i < json.Length; i++)
+            {
+                char c = json[i];
+                if (c == '\\' && i + 1 < json.Length)
+                {
+                    char nxt = json[++i];
+                    if (nxt == '\\' || nxt == '"' || nxt == '/') sb.Append(nxt);
+                    else if (nxt == 'n') sb.Append('\n');
+                    else if (nxt == 'r') sb.Append('\r');
+                    else if (nxt == 't') sb.Append('\t');
+                    else sb.Append(nxt);
+                }
+                else if (c == '"')
+                {
+                    break;
+                }
+                else
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
         }
 
         private bool openedOnce = false;

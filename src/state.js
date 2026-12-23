@@ -4,7 +4,7 @@
 
   const WP = (global.WP = global.WP || {});
 
-  WP.VERSION = '1.1.2';
+  WP.VERSION = '1.2.0';
 
   WP.uid = function (prefix = 'id') {
     return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -53,6 +53,7 @@
       altText: '',
       hyperlink: null,
       imageMask: 'none', // none | circle | roundRect | diamond | hexagon | star5 | triangle
+      crop: { top: 0, right: 0, bottom: 0, left: 0 },
       shadow: { enabled: false, x: 4, y: 6, blur: 12, color: 'rgba(0,0,0,0.28)' },
       glow: { enabled: false, size: 12, color: '#FFD166' },
       blur: 0,
@@ -259,6 +260,9 @@
     drawColor: '#E81123',
     drawWidth: 4,
     darkMode: false,
+    cropMode: false,
+    nativeFilePath: null,
+    fileHandle: null,
     history: [],
     historyIndex: -1,
     dirty: false,

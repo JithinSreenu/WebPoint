@@ -57,7 +57,10 @@
         star5: 'clip-path:polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);'
       };
       const maskCss = masks[el.imageMask] || '';
-      return `<div class="slide-el" data-id="${el.id}" style="${baseStyle}${br}${border}${maskCss}overflow:hidden;"><img src="${el.src}" alt="${esc(el.altText || el.name)}" draggable="false" style="width:100%;height:100%;object-fit:${el.objectFit || 'cover'};display:block;pointer-events:none;"></div>`;
+      const cr = el.crop || { top: 0, right: 0, bottom: 0, left: 0 };
+      const cropCss = (cr.top || cr.right || cr.bottom || cr.left)
+        ? `clip-path:inset(${cr.top || 0}% ${cr.right || 0}% ${cr.bottom || 0}% ${cr.left || 0}%);` : '';
+      return `<div class="slide-el" data-id="${el.id}" style="${baseStyle}${br}${border}${maskCss}overflow:hidden;"><img src="${el.src}" alt="${esc(el.altText || el.name)}" draggable="false" style="width:100%;height:100%;object-fit:${el.objectFit || 'cover'};display:block;pointer-events:none;${cropCss}"></div>`;
     }
 
     if (el.type === 'table') {
@@ -268,6 +271,15 @@
 
     if (sel.length === 1) {
       const el = sel[0];
+      if (WP.state.cropMode && el.type === 'image') {
+        const cr = el.crop || { top: 0, right: 0, bottom: 0, left: 0 };
+        return `<div class="selection-overlay" style="left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;transform:rotate(${el.rotation || 0}deg);border:2px dashed #111;">
+          <div class="sel-handle" data-handle="cropN" style="top:${cr.top || 0}%;left:50%;width:22px;height:6px;border-radius:2px;background:#111;border-color:#fff;cursor:ns-resize" title="Drag to Crop Top"></div>
+          <div class="sel-handle" data-handle="cropS" style="top:${100 - (cr.bottom || 0)}%;left:50%;width:22px;height:6px;border-radius:2px;background:#111;border-color:#fff;cursor:ns-resize" title="Drag to Crop Bottom"></div>
+          <div class="sel-handle" data-handle="cropW" style="top:50%;left:${cr.left || 0}%;width:6px;height:22px;border-radius:2px;background:#111;border-color:#fff;cursor:ew-resize" title="Drag to Crop Left"></div>
+          <div class="sel-handle" data-handle="cropE" style="top:50%;left:${100 - (cr.right || 0)}%;width:6px;height:22px;border-radius:2px;background:#111;border-color:#fff;cursor:ew-resize" title="Drag to Crop Right"></div>
+        </div>`;
+      }
       const adjHandle = (el.type === 'shape' && el.shapeType === 'roundRect')
         ? `<div class="sel-handle adj" data-handle="adj" style="top:0;left:${Math.min(50, Math.round((el.adj ?? 0.16) * 100))}%"></div>` : '';
       return `<div class="selection-overlay" style="left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;transform:rotate(${el.rotation || 0}deg);">
@@ -578,7 +590,7 @@
         const hType = handleEl.dataset.handle;
         const selEls = list.filter(x => WP.state.selectedIds.includes(x.id) && !x.locked);
         if (!selEls.length) return;
-        const startSnapshots = selEls.map(s => ({ id: s.id, x: s.x, y: s.y, w: s.w, h: s.h, rotation: s.rotation || 0, adj: s.adj ?? 0.16 }));
+        const startSnapshots = selEls.map(s => ({ id: s.id, x: s.x, y: s.y, w: s.w, h: s.h, rotation: s.rotation || 0, adj: s.adj ?? 0.16, crop: Object.assign({ top: 0, right: 0, bottom: 0, left: 0 }, s.crop) }));
         const boxMinX = Math.min(...startSnapshots.map(s => s.x));
         const boxMinY = Math.min(...startSnapshots.map(s => s.y));
         const boxMaxX = Math.max(...startSnapshots.map(s => s.x + s.w));
@@ -597,6 +609,14 @@
           } else if (hType === 'adj' && selEls.length === 1) {
             const s0 = startSnapshots[0];
             selEls[0].adj = Math.max(0, Math.min(0.5, s0.adj + dx / Math.max(40, s0.w)));
+          } else if (hType.startsWith('crop') && selEls.length === 1) {
+            const s0 = startSnapshots[0];
+            const el = selEls[0];
+            el.crop = Object.assign({ top: 0, right: 0, bottom: 0, left: 0 }, el.crop);
+            if (hType === 'cropN') el.crop.top = Math.max(0, Math.min(45, Math.round(s0.crop.top + (dy / Math.max(40, s0.h)) * 100)));
+            if (hType === 'cropS') el.crop.bottom = Math.max(0, Math.min(45, Math.round(s0.crop.bottom - (dy / Math.max(40, s0.h)) * 100)));
+            if (hType === 'cropW') el.crop.left = Math.max(0, Math.min(45, Math.round(s0.crop.left + (dx / Math.max(40, s0.w)) * 100)));
+            if (hType === 'cropE') el.crop.right = Math.max(0, Math.min(45, Math.round(s0.crop.right - (dx / Math.max(40, s0.w)) * 100)));
           } else if (selEls.length === 1) {
             const s0 = startSnapshots[0];
             const el = selEls[0];

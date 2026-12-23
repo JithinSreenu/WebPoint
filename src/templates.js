@@ -232,6 +232,15 @@
         </div>`;
       }
 
+      // Collect {{token}} text placeholders across all slides
+      const foundTokens = WP.scanDeckTextTokens(parsedDeck);
+      const tokenBanner = foundTokens.length
+        ? `<div class="prop-section" style="padding:8px 10px;background:var(--bg-surface-2)">
+            <div style="font-size:11px;font-weight:700;color:var(--ppt-accent-text)">📝 Detected ${foundTokens.length} Text Placeholder Token(s):</div>
+            <div style="font-size:11px;color:var(--fg-secondary);margin-top:3px">${foundTokens.map(t => `<code>{{${esc(t)}}}</code>`).join(' &nbsp; ')}</div>
+          </div>`
+        : '';
+
       // Collect all image elements across slides
       const slideBlocks = parsedDeck.slides.map((s, sIdx) => {
         const imgs = s.elements.filter(e => e.type === 'image');
@@ -260,6 +269,7 @@
 
       return `<div style="display:flex;flex-direction:column;gap:10px">
         <div class="prop-field"><label>Template Name</label><input type="text" id="wiz-tpl-name" value="${esc(tplName)}"></div>
+        ${tokenBanner}
         <div style="font-size:12px;color:var(--fg-secondary)">Select which slides &amp; images to configure as dynamic replacement slots, set their <b>Source Type</b> (Manual Upload vs CSV/TXT Data Slot), and set their <b>Order</b>:</div>
         <div style="max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">${slideBlocks}</div>
       </div>`;
@@ -323,6 +333,7 @@
             });
           });
           slots.sort((a, b) => a.slideIdx - b.slideIdx || a.order - b.order);
+          const textTokens = WP.scanDeckTextTokens(parsedDeck);
           const tpl = {
             id: WP.uid('ctpl'),
             name,
@@ -330,16 +341,68 @@
             slidesCount: parsedDeck.slides.length,
             deck: parsedDeck,
             rawBase64,
-            imageSlots: slots
+            imageSlots: slots,
+            textTokens
           };
           await WP.saveCustomTemplate(tpl);
           WP.closeModal();
-          WP.toast(`Saved template "${name}" with ${slots.length} image slot(s)!`);
+          WP.toast(`Saved template "${name}" with ${slots.length} image slot(s) and ${textTokens.length} text token(s)!`);
           WP.openRunTemplateDialog(tpl.id);
         };
       }
     };
     refreshModal();
+  };
+
+  // --- Text Placeholder Token Scanning & Replacement ---
+  WP.scanDeckTextTokens = function (deck) {
+    const found = new Set();
+    const rx = /\{\{([a-zA-Z0-9_.\- ]+)\}\}/g;
+    const scanStr = (str) => {
+      if (!str) return;
+      let m;
+      rx.lastIndex = 0;
+      while ((m = rx.exec(String(str))) !== null) found.add(m[1].trim());
+    };
+    scanStr(deck?.title);
+    (deck?.slides || []).forEach(s => {
+      scanStr(s.notes);
+      (s.elements || []).forEach(el => {
+        scanStr(el.html);
+        scanStr(el.title);
+        if (Array.isArray(el.cells)) el.cells.forEach(r => r.forEach(c => scanStr(c.html)));
+      });
+    });
+    return Array.from(found);
+  };
+
+  WP.replaceTextTokensInDeck = function (deck, tokenMap) {
+    if (!deck || !tokenMap) return deck;
+    const keys = Object.keys(tokenMap);
+    if (!keys.length) return deck;
+    const replStr = (str, escapeHtml = false) => {
+      if (!str) return str;
+      return String(str).replace(/\{\{([a-zA-Z0-9_.\- ]+)\}\}/g, (full, rawKey) => {
+        const k = rawKey.trim();
+        if (Object.prototype.hasOwnProperty.call(tokenMap, k) && tokenMap[k] !== undefined && tokenMap[k] !== '') {
+          const val = String(tokenMap[k]);
+          return escapeHtml ? esc(val) : val;
+        }
+        return full;
+      });
+    };
+    deck.title = replStr(deck.title, false);
+    (deck.slides || []).forEach(s => {
+      s.notes = replStr(s.notes, false);
+      (s.elements || []).forEach(el => {
+        if (el.html) el.html = replStr(el.html, true);
+        if (el.title) el.title = replStr(el.title, false);
+        if (Array.isArray(el.cells)) {
+          el.cells.forEach(r => r.forEach(c => { if (c.html) c.html = replStr(c.html, true); }));
+        }
+      });
+    });
+    return deck;
   };
 
   // --- Natural Filename Parser & Auto-Ordering Helpers ---
@@ -410,7 +473,11 @@
     if (!tpl) { WP.toast('Template not found'); return; }
 
     const slots = WP.deepClone(tpl.imageSlots || []).sort((a, b) => a.slideIdx - b.slideIdx || a.order - b.order);
+    const tokens = (tpl.textTokens && tpl.textTokens.length) ? tpl.textTokens.slice() : WP.scanDeckTextTokens(tpl.deck);
     const assigned = slots.map(s => ({ dataUrl: s.defaultPreview || '', label: 'Original Template Image', changed: false }));
+    const tokenValues = {};
+    tokens.forEach(t => { tokenValues[t] = ''; });
+    let batchCsv = null;
     let arrangeMode = 'natural';
     let dragSlotIdx = null;
 
@@ -434,10 +501,32 @@
     };
 
     const renderBody = () => {
-      if (!slots.length) {
-        return '<div>This template has no image slots configured. You can open it directly in the editor.</div>';
+      if (!slots.length && !tokens.length) {
+        return '<div>This template has no image slots or {{token}} placeholders configured. You can open or batch-fill it from CSV rows below.</div>';
       }
-      return `
+      const tokenSection = tokens.length ? `
+        <div class="prop-section" style="margin-bottom:10px;padding:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+            <div style="font-weight:700;font-size:12px">📝 Text Placeholders (<code>{{token}}</code>)</div>
+            <div style="display:flex;gap:6px">
+              <button class="btn-secondary" id="run-csv-row-fill" style="padding:4px 8px;font-size:11px">📄 Fill Row from CSV / TXT...</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">
+            ${tokens.map(tk => `<div class="prop-field" style="margin:0">
+              <label style="font-size:11px">{{${esc(tk)}}}</label>
+              <input type="text" class="run-token-inp" data-token="${esc(tk)}" value="${esc(tokenValues[tk] || '')}" placeholder="Value for {{${esc(tk)}}}">
+            </div>`).join('')}
+          </div>
+        </div>` : '';
+
+      const batchBanner = batchCsv
+        ? `<div class="prop-section" style="margin-bottom:10px;padding:8px 10px;background:var(--bg-surface-2);display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span style="font-size:12px">📊 Batch CSV Loaded: <b>${batchCsv.rows.length} row(s)</b> (${batchCsv.headers.map(h => `<code>${esc(h)}</code>`).join(', ')})</span>
+            <button class="btn-primary" id="run-batch-zip-exec" style="padding:4px 10px;font-size:11px">📦 Download All ${batchCsv.rows.length} Decks (.zip)</button>
+          </div>` : '';
+
+      const slotSection = slots.length ? `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
           <div style="font-size:12px;color:var(--fg-secondary)">
             Images named <code>image 1</code>, <code>1, 2, 3</code>, or <code>run 1, run 2</code> auto-arrange to slide order. Drag rows or use controls to adjust.
@@ -455,7 +544,7 @@
         <div id="run-drop-zone" style="border:1.5px dashed var(--border-color);border-radius:6px;padding:7px 12px;margin-bottom:10px;text-align:center;font-size:11px;color:var(--fg-muted);background:var(--bg-surface-2)">
           Tip: Drag &amp; drop multiple images here (e.g. <code>run 1.png</code>, <code>run 2.png</code>, <code>run 3.png</code>) to auto-arrange them onto the slides below
         </div>
-        <div id="run-slots-list" style="max-height:330px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+        <div id="run-slots-list" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
           ${slots.map((sl, idx) => {
             const cur = assigned[idx];
             return `<div class="prop-section" draggable="true" data-slot-row="${idx}" style="padding:8px;cursor:grab">
@@ -480,19 +569,92 @@
               </div>
             </div>`;
           }).join('')}
-        </div>`;
+        </div>` : '';
+
+      return tokenSection + batchBanner + slotSection;
+    };
+
+    WP.generateBatchZipFromRows = async function (headers, rows, baseAssigned = assigned) {
+      const files = [];
+      for (let ri = 0; ri < rows.length; ri++) {
+        const row = rows[ri];
+        const rowMap = Object.assign({}, tokenValues);
+        headers.forEach((h, hi) => { rowMap[h.trim()] = row[hi] ?? ''; });
+        const rowDeck = WP.deepClone(tpl.deck);
+        const deckName = (rowMap.deck_name || rowMap.run || rowMap.name || rowMap.title || `${tpl.name}_Run_${ri + 1}`).replace(/[\\/:*?"<>|]/g, '_');
+        rowDeck.title = deckName;
+        slots.forEach((sl, idx) => {
+          const rep = baseAssigned[idx];
+          if (!rep || !rep.dataUrl) return;
+          const slide = rowDeck.slides[sl.slideIdx];
+          const el = slide?.elements.find(e => e.id === sl.elementId);
+          if (el) el.src = rep.dataUrl;
+        });
+        WP.replaceTextTokensInDeck(rowDeck, rowMap);
+        const blob = await WP.buildPPTXBlob(rowDeck);
+        files.push({ name: `${String(ri + 1).padStart(2, '0')}_${deckName}.pptx`, data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      const zipBlob = WP.makeZipBlob(files);
+      WP.downloadBlob(zipBlob, `${tpl.name || 'WebPoint'}_Batch_${rows.length}_Decks.zip`);
+      WP.toast(`Generated ${rows.length} PPTX decks in ZIP!`);
+      return files;
     };
 
     const drawModal = () => {
-      WP.openModal(`Generate Deck from "${tpl.name}" (Order Images by Slide)`, renderBody(), `
+      WP.openModal(`Generate Deck from "${tpl.name}"`, renderBody(), `
+        <button class="btn-secondary" id="run-batch-csv-btn" title="Upload a multi-row CSV/TXT to generate 1 PPTX per row in a ZIP">📦 Batch CSV → ZIP</button>
         <button class="btn-secondary" id="run-export-direct">📤 Generate &amp; Download .pptx</button>
         <button class="btn-primary" id="run-apply-edit">✨ Apply &amp; Open in Editor (for Edits)</button>
         <button class="btn-secondary" id="modal-close-btn">Cancel</button>`);
 
       const body = document.getElementById('modal-body');
+      body.oninput = (ev) => {
+        const ti = ev.target.closest('.run-token-inp');
+        if (ti) tokenValues[ti.dataset.token] = ti.value;
+      };
       body.querySelector('#run-arrange-mode')?.addEventListener('change', (e) => {
         arrangeMode = e.target.value;
       });
+      body.querySelector('#run-csv-row-fill')?.addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.csv,.txt,.tsv';
+        inp.onchange = async () => {
+          const f = inp.files && inp.files[0];
+          if (!f) return;
+          const parsed = WP.parseDelimitedText(await f.text());
+          if (!parsed.rows.length) { WP.toast('CSV has no data rows'); return; }
+          parsed.headers.forEach((h, hi) => {
+            const tk = h.trim();
+            tokenValues[tk] = parsed.rows[0][hi] ?? '';
+          });
+          batchCsv = parsed;
+          drawModal();
+          WP.toast(`Filled tokens from row 1 of ${parsed.rows.length} CSV row(s)`);
+        };
+        inp.click();
+      });
+      body.querySelector('#run-batch-zip-exec')?.addEventListener('click', async () => {
+        if (batchCsv?.rows?.length) await WP.generateBatchZipFromRows(batchCsv.headers, batchCsv.rows);
+      });
+      document.getElementById('run-batch-csv-btn').onclick = () => {
+        if (batchCsv?.rows?.length) {
+          WP.generateBatchZipFromRows(batchCsv.headers, batchCsv.rows);
+          return;
+        }
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.csv,.txt,.tsv';
+        inp.onchange = async () => {
+          const f = inp.files && inp.files[0];
+          if (!f) return;
+          const parsed = WP.parseDelimitedText(await f.text());
+          if (!parsed.rows.length) { WP.toast('CSV needs a header row and at least 1 data row'); return; }
+          parsed.headers.forEach((h, hi) => { tokenValues[h.trim()] = parsed.rows[0][hi] ?? ''; });
+          batchCsv = parsed;
+          drawModal();
+          await WP.generateBatchZipFromRows(parsed.headers, parsed.rows);
+        };
+        inp.click();
+      };
 
       body.querySelector('#run-sort-current')?.addEventListener('click', () => {
         const replaced = assigned
@@ -626,6 +788,7 @@
             patchList.push({ pptxRelsPath: sl.pptxRelsPath, pptxRelId: sl.pptxRelId, dataUrl: rep.dataUrl });
           }
         });
+        WP.replaceTextTokensInDeck(newDeck, tokenValues);
         return { newDeck, patchList };
       };
 
